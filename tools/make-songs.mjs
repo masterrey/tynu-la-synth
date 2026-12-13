@@ -104,8 +104,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Lantern Town: a village waltz.
-  const s = new Song("lantern-town.mid", { title: "Lantern Town", by: "Tynu", kind: "original", note: "A village waltz: kalimba, harp, flute and pizzicato." },
-    { bpm: 112, meter: 3, channels: { 0: { program: 108, name: "Kalimba" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 45, name: "Pizzicato", volume: 96 }, 3: { program: 73, name: "Flute" }, 9: { program: 0, name: "Drums", volume: 70 } } });
+  const s = new Song("lantern-town.mid", { title: "Lantern Town", by: "Tynu", kind: "original", note: "A village waltz: accordion, kalimba, harp and pizzicato." },
+    { bpm: 112, meter: 3, channels: { 0: { program: 108, name: "Kalimba" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 45, name: "Pizzicato", volume: 96 }, 3: { program: 21, name: "Accordion", volume: 92 }, 9: { program: 0, name: "Drums", volume: 70 } } });
   const CH = ["F", "C", "Dm", "Bb", "F", "C", "Bb", "C", "Dm", "Bb", "F", "C", "Bb", "C", "F", "F"];
   const TUNE = "A4:1 C5 F5 | E5:2 C5:1 | D5:1.5 E5:.5 F5:1 | D5:3 | C5:1 A4 F4 | G4:2 A4:1 | Bb4:1 A4 G4 | C5:3 | D5:1 F5 A5 | G5:2 F5:1 | F5:1 E5 D5 | C5:2 G4:1 | Bb4:1 D5 C5 | Bb4:1 A4 G4 | F4:3 | F4:2 r:1";
   const accompany = (beat, symbols) => symbols.forEach((c, i) => {
@@ -121,8 +121,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Crystal Caves: a slow dungeon.
-  const s = new Song("crystal-caves.mid", { title: "Crystal Caves", by: "Tynu", kind: "original", note: "A slow dungeon: glass pad, bells, fretless bass and timpani." },
-    { bpm: 72, channels: { 0: { program: 98, name: "Glass", volume: 92 }, 1: { program: 8, name: "Bells", volume: 78 }, 2: { program: 35, name: "Fretless", volume: 104 }, 3: { program: 108, name: "Kalimba" }, 5: { program: 47, name: "Timpani", volume: 90 } } });
+  const s = new Song("crystal-caves.mid", { title: "Crystal Caves", by: "Tynu", kind: "original", note: "A slow dungeon: glass pad, tubular bells, fretless bass and timpani." },
+    { bpm: 72, channels: { 0: { program: 98, name: "Glass", volume: 92 }, 1: { program: 14, name: "Tubular bells", volume: 78 }, 2: { program: 35, name: "Fretless", volume: 104 }, 3: { program: 108, name: "Kalimba" }, 5: { program: 47, name: "Timpani", volume: 90 } } });
   const CH = ["Am", "F", "C", "G", "Am", "F", "E", "E"];
   const A = "E5:2 C5:2 | A4:3 r:1 | G4:2 C5:1 E5:1 | D5:4 | E5:2 F5:1 E5:1 | C5:2 A4:2 | B4:2 G#4:2 | B4:4";
   const B = "A5:2 G5:1 E5:1 | F5:2 C5:2 | E5:1 D5:1 C5:1 G4:1 | D5:4 | C5:2 B4:1 A4:1 | A4:1 C5:1 F5:2 | E5:2 G#4:1 B4:1 | A4:4";
@@ -137,8 +137,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Harbor Dawn: calypso by the docks.
-  const s = new Song("harbor-dawn.mid", { title: "Harbor Dawn", by: "Tynu", kind: "original", note: "Calypso: steel drum, slap bass, guitar and congas." },
-    { bpm: 116, channels: { 0: { program: 114, name: "Steel drum" }, 1: { program: 36, name: "Slap bass", volume: 100 }, 2: { program: 27, name: "Guitar", volume: 78, pan: 40 }, 9: { program: 0, name: "Drums", volume: 92 } } });
+  const s = new Song("harbor-dawn.mid", { title: "Harbor Dawn", by: "Tynu", kind: "original", note: "Calypso: steel drum, slap bass, nylon guitar and congas." },
+    { bpm: 116, channels: { 0: { program: 114, name: "Steel drum" }, 1: { program: 36, name: "Slap bass", volume: 100 }, 2: { program: 24, name: "Nylon guitar", volume: 78, pan: 40 }, 9: { program: 0, name: "Drums", volume: 92 } } });
   const A = ["C", "F", "G", "C"], B = ["Am", "Dm", "G", "C", "F", "G", "C", "C"];
   const TUNE_A = "E5:.5 G5 r E5 C5:1 D5 | F5:.5 A5 r F5 D5:1 C5 | B4:.5 D5 r G5 F5:1 D5 | C5:3 r:1";
   const TUNE_A2 = "E5:.5 G5 r E5 C5:1 D5 | F5:.5 A5 r F5 D5:1 C5 | B4:.5 D5 r G5 F5:1 B4 | C5:2 E5:.5 G5 C6:1";
@@ -157,8 +157,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Neon Chase: an action level.
-  const s = new Song("neon-chase.mid", { title: "Neon Chase", by: "Tynu", kind: "original", note: "Action at 150 bpm: square lead, synth bass, brass stabs and hits." },
-    { bpm: 150, channels: { 0: { program: 80, name: "Square lead" }, 1: { program: 38, name: "Synth bass", volume: 104 }, 2: { program: 61, name: "Brass", volume: 88 }, 3: { program: 55, name: "Hit", volume: 96 }, 4: { program: 89, name: "Pad", volume: 70 }, 9: { program: 0, name: "Drums", volume: 100 } } });
+  const s = new Song("neon-chase.mid", { title: "Neon Chase", by: "Tynu", kind: "original", note: "Action at 150 bpm: square lead, synth bass, synth brass stabs, sweep pad and hits." },
+    { bpm: 150, channels: { 0: { program: 80, name: "Square lead" }, 1: { program: 38, name: "Synth bass", volume: 104 }, 2: { program: 62, name: "Synth brass", volume: 88 }, 3: { program: 55, name: "Hit", volume: 96 }, 4: { program: 95, name: "Sweep pad", volume: 70 }, 9: { program: 0, name: "Drums", volume: 100 } } });
   const CH = ["Em", "C", "D", "B"];
   const A = "E5:.5 G5 B5 G5 E5 G5 B5:1 | C6:.5 B5 A5 G5 E5:1 G5 | F#5:.5 A5 D6 A5 F#5 A5 D6:1 | D#6:1 B5 F#5 D#5";
   const A2 = "E5:1 r:.5 E5 G5:1 A5 | B5:1.5 A5:.5 G5:1 E5 | F#5:1 r:.5 F#5 A5:1 B5 | B5:2 D#6:2";
@@ -177,8 +177,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Rainy Library: a jazz ballad.
-  const s = new Song("rainy-library.mid", { title: "Rainy Library", by: "Tynu", kind: "original", note: "A jazz ballad: piano, vibraphone, sax, fretless bass and ride." },
-    { bpm: 72, channels: { 0: { program: 0, name: "Piano", volume: 84 }, 1: { program: 35, name: "Fretless", volume: 100 }, 2: { program: 11, name: "Vibraphone" }, 3: { program: 66, name: "Sax" }, 9: { program: 0, name: "Drums", volume: 72 } } });
+  const s = new Song("rainy-library.mid", { title: "Rainy Library", by: "Tynu", kind: "original", note: "A jazz ballad: electric piano, vibraphone, sax, upright bass and ride." },
+    { bpm: 72, channels: { 0: { program: 4, name: "Electric piano", volume: 84 }, 1: { program: 32, name: "Upright bass", volume: 100 }, 2: { program: 11, name: "Vibraphone" }, 3: { program: 66, name: "Sax" }, 9: { program: 0, name: "Drums", volume: 72 } } });
   const CH = ["Fmaj7", "Dm7", "Gm7", "C7", "Am7", "D7", "Gm7", "C7", "Fmaj7", "Dm7", "Bbmaj7", "Am7", "Gm7", "C7", "Fmaj7", "Fmaj7"];
   const A = "A4:1.5 C5:.5 E5:2 | D5:1 C5:1 A4:2 | Bb4:1.5 D5:.5 F5:1 E5:1 | E5:4 | C5:1.5 E5:.5 G5:2 | F#5:1 E5:1 D5:2 | D5:1.5 C5:.5 Bb4:1 A4:1 | G4:4";
   const B = "A4:1.5 C5:.5 F5:2 | E5:1 D5:1 F5:2 | A5:2 G5:1 F5:1 | E5:2 D5:2 | D5:1.5 E5:.5 F5:2 | E5:1 C5:1 A4:2 | G4:1.5 A4:.5 Bb4:1 E4:1 | F4:4";
@@ -219,8 +219,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Pachelbel: Canon in D (c. 1680-1706), over its ground bass.
-  const s = new Song("pachelbel-canon.mid", { title: "Canon in D", by: "Johann Pachelbel (c. 1700)", kind: "public domain", note: "Strings, harpsichord, harp and flute over the ground bass." },
-    { bpm: 66, channels: { 0: { program: 49, name: "Strings", volume: 78 }, 1: { program: 35, name: "Bass", volume: 96 }, 2: { program: 6, name: "Harpsichord", volume: 82 }, 3: { program: 40, name: "Violin" }, 4: { program: 73, name: "Flute" }, 5: { program: 46, name: "Harp", volume: 80 } } });
+  const s = new Song("pachelbel-canon.mid", { title: "Canon in D", by: "Johann Pachelbel (c. 1700)", kind: "public domain", note: "Violin, strings, harpsichord, harp and flute over the cello's ground bass." },
+    { bpm: 66, channels: { 0: { program: 49, name: "Strings", volume: 78 }, 1: { program: 42, name: "Cello", volume: 96 }, 2: { program: 6, name: "Harpsichord", volume: 82 }, 3: { program: 40, name: "Violin" }, 4: { program: 73, name: "Flute" }, 5: { program: 46, name: "Harp", volume: 80 } } });
   const CH = ["D", "A", "Bm", "F#m", "G", "D", "G", "A"], BASS = "D3:2 A2 B2 F#2 G2 D2 G2 A2";
   const V1 = "F#5:2 E5 D5 C#5 B4 A4 B4 C#5", V2 = "D5:2 C#5 B4 A4 G4 F#4 G4 E4", V3 = "D5:1 F#5 A5 G5 | F#5 D5 F#5 E5 | D5 B4 D5 A4 | G4 B4 A4 G4";
   for (let cycle = 0; cycle < 6; cycle++) {
@@ -241,8 +241,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Beethoven: "Ode to Joy" from Symphony No. 9 (1824).
-  const s = new Song("beethoven-ode-to-joy.mid", { title: "Ode to Joy", by: "Ludwig van Beethoven (1824)", kind: "public domain", note: "The theme twice: flute, then brass and choir with timpani." },
-    { bpm: 108, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 49, name: "Strings", volume: 82 }, 2: { program: 45, name: "Pizzicato", volume: 100 }, 3: { program: 61, name: "Brass" }, 4: { program: 52, name: "Choir", volume: 80 }, 5: { program: 47, name: "Timpani", volume: 92 } } });
+  const s = new Song("beethoven-ode-to-joy.mid", { title: "Ode to Joy", by: "Ludwig van Beethoven (1824)", kind: "public domain", note: "The theme twice: oboe, then brass and choir with timpani." },
+    { bpm: 108, channels: { 0: { program: 68, name: "Oboe" }, 1: { program: 49, name: "Strings", volume: 82 }, 2: { program: 45, name: "Pizzicato", volume: 100 }, 3: { program: 61, name: "Brass" }, 4: { program: 52, name: "Choir", volume: 80 }, 5: { program: 47, name: "Timpani", volume: 92 } } });
   const A1 = "F#4:1 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | F#4:1.5 E4:.5 E4:2", A2 = "F#4:1 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | E4:1.5 D4:.5 D4:2";
   const B = "E4:1 E4 F#4 D4 | E4 F#4:.5 G4 F#4:1 D4 | E4 F#4:.5 G4 F#4:1 E4 | D4:1 E4 A3:2";
   const H1 = [["D", 4], ["A", 4], ["D", 4], ["A", 4]], H2 = [["D", 4], ["A", 4], ["D", 4], ["A", 2], ["D", 2]], HB = [["A", 4], ["A", 2], ["D", 2], ["A", 2], ["D", 2], ["D", 2], ["A", 2]];
@@ -265,8 +265,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Grieg: "In the Hall of the Mountain King" from Peer Gynt (1875), speeding up to the end.
-  const s = new Song("grieg-mountain-king.mid", { title: "In the Hall of the Mountain King", by: "Edvard Grieg (1875)", kind: "public domain", note: "Pizzicato and bass creep in, then brass, strings and timpani rush to the end." },
-    { bpm: 84, channels: { 0: { program: 45, name: "Pizzicato" }, 1: { program: 35, name: "Bass", volume: 100 }, 2: { program: 61, name: "Brass", volume: 96 }, 3: { program: 48, name: "Strings", volume: 90 }, 5: { program: 47, name: "Timpani", volume: 100 }, 6: { program: 55, name: "Hit" }, 9: { program: 0, name: "Drums", volume: 90 } } });
+  const s = new Song("grieg-mountain-king.mid", { title: "In the Hall of the Mountain King", by: "Edvard Grieg (1875)", kind: "public domain", note: "Pizzicato and bassoon creep in, then brass, strings and timpani rush to the end." },
+    { bpm: 84, channels: { 0: { program: 45, name: "Pizzicato" }, 1: { program: 70, name: "Bassoon", volume: 100 }, 2: { program: 61, name: "Brass", volume: 96 }, 3: { program: 48, name: "Strings", volume: 90 }, 5: { program: 47, name: "Timpani", volume: 100 }, 6: { program: 55, name: "Hit" }, 9: { program: 0, name: "Drums", volume: 90 } } });
   const PHRASE = "B3:.5 C#4 D4 E4 F#4 D4 F#4:1 | F4:.5 C#4 F4:1 E4:.5 C4 E4:1 | B3:.5 C#4 D4 E4 F#4 D4 F#4 B4 | A4:.5 F#4 D4 F#4 A4:2";
   const ENDING = "B3:.5 C#4 D4 E4 F#4 D4 F#4:1 | F4:.5 C#4 F4:1 E4:.5 C4 E4:1 | B3:.5 C#4 D4 E4 F#4 D4 F#4 B4 | F#4:.5 D4 F#4 D4 F#4:2";
   const SECTIONS = [[0, PHRASE], [0, PHRASE], [7, PHRASE], [0, ENDING]];
@@ -289,8 +289,8 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
   songs.push(s.write());
 }
 { // Greensleeves: English traditional (16th century).
-  const s = new Song("greensleeves.mid", { title: "Greensleeves", by: "English traditional (16th c.)", kind: "public domain", note: "Flute over harp, strings and fretless bass; celesta joins the second time." },
-    { bpm: 100, meter: 3, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 49, name: "Strings", volume: 70 }, 3: { program: 35, name: "Bass", volume: 96 }, 4: { program: 8, name: "Celesta", volume: 72 } } });
+  const s = new Song("greensleeves.mid", { title: "Greensleeves", by: "English traditional (16th c.)", kind: "public domain", note: "Flute over nylon guitar, strings and cello; celesta joins the second time." },
+    { bpm: 100, meter: 3, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 24, name: "Nylon guitar", volume: 84 }, 2: { program: 49, name: "Strings", volume: 70 }, 3: { program: 42, name: "Cello", volume: 96 }, 4: { program: 8, name: "Celesta", volume: 72 } } });
   const VERSE = "C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3";
   const CHORUS = "G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:2 r:1";
   const HV = ["Am", "C", "G", "Em", "Am", "E", "E", "E", "Am", "C", "G", "Em", "Am", "E", "Am", "Am"], HC = ["C", "G", "G", "Em", "Am", "E", "E", "E", "C", "G", "G", "Em", "Am", "E", "Am", "Am"];
