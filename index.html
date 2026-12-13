@@ -31,6 +31,20 @@
   .key small { position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:11px; color:#6d5d4b; }
   .black small { color:#9a8a77; }
   #status { min-height:1.5em; }
+  .songs { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+  .song { text-align:left; display:flex; flex-direction:column; gap:2px; padding:10px 12px; background:var(--panel); }
+  .song b { font-weight:600; } .song span { color:var(--dim); font-size:12.5px; } .song em { font-style:normal; font-size:11px; color:var(--amber); text-transform:uppercase; letter-spacing:.06em; }
+  .song.on { border-color:var(--amber); }
+  .player { display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .player #now { font-weight:600; } .player #time { color:var(--dim); font-variant-numeric:tabular-nums; font-size:13px; }
+  .player input[type=range] { width:100%; grid-column:1 / -1; accent-color:var(--amber); }
+  .channels { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+  .channel { font-size:12px; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:3px 8px; display:flex; gap:6px; align-items:center; }
+  .channel i { width:8px; height:8px; border-radius:50%; background:#3a312a; transition:background .25s; } .channel i.hit { background:var(--amber); transition:none; }
+  .open { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .open input[type=url] { flex:1; min-width:220px; font:inherit; color:var(--text); background:#2a241f; border:1px solid var(--line); border-radius:7px; padding:6px 10px; }
+  #drop { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,17,15,.85); border:3px dashed var(--amber); font-size:22px; color:var(--amber); z-index:9; }
+  body.dragging #drop { display:grid; }
   footer { margin-top:40px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); padding-top:14px; }
 </style>
 </head>
@@ -39,24 +53,39 @@
   <h1>Tynu LA Synth · <span>MTynu64</span></h1>
   <p>An open synthesizer in the spirit of the late-80s LA sound modules: partials in pairs, time-variant filters, ring modulation and generated attacks. No ROM and no recorded samples: every sound is computed live. The same engine plays in the browser (Web Audio), in C++ and as a VST3/CLAP instrument.</p>
   <div class="bar">
-    <button id="demo" class="primary">▶ Play “Amber Road”</button>
     <button id="midi">Connect MIDI keyboard</button>
     <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
     <label>Reverb <input id="reverb" type="range" min="0" max="1" step="0.01" value="0.35"></label>
     <label>Octave <button id="down">−</button><span id="octave">4</span><button id="up">+</button></label>
     <span id="status"></span>
   </div>
+  <h2>Songs · General MIDI files played live by MTynu64</h2>
+  <div class="songs" id="songs"></div>
+  <div class="open">
+    <button id="file" class="primary">Open a MIDI file…</button>
+    <input id="picker" type="file" accept=".mid,.midi,.kar,audio/midi" hidden>
+    <input id="link" type="url" placeholder="…or paste a link to a .mid file (the site must allow it)">
+    <button id="fetch">Play link</button>
+  </div>
+  <p>Drop any .mid file on this page to play it. General MIDI programs go to the nearest MTynu64 timbre and channel 10 plays the drum kit. Nothing is uploaded: the file is read in your browser.</p>
+  <div class="player" id="player" hidden>
+    <button id="toggle">■ Stop</button><span id="now"></span><span id="time"></span>
+    <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position">
+    <div class="channels" id="channels"></div>
+  </div>
   <h2>Timbres</h2>
   <div class="groups" id="groups"></div>
   <h2>Keyboard · computer keys A W S E D F T G Y H U J K O L P</h2>
   <div class="keys" id="keys"></div>
   <footer>
-    Apache-2.0 · <a href="https://github.com/masterrey/tynu-la-synth">Source, C++ core and VST3/CLAP plugin</a> · <a href="demo/amber-road.mid">Demo MIDI</a> · <a href="demo/amber-road.wav">Demo WAV</a><br>
+    Apache-2.0 · <a href="https://github.com/masterrey/tynu-la-synth">Source, C++ core and VST3/CLAP plugin</a> · <a href="demo/songs/">Song MIDI files</a> · <a href="demo/amber-road.wav">Demo WAV</a><br>
     Powered by Tynu · <a href="https://tynuengine.com">tynuengine.com</a>. Not affiliated with Roland; MT-32 is a trademark of its owner.
   </footer>
 </main>
+<div id="drop">Drop a MIDI file to play it</div>
 <script type="module">
 import { LaSynth } from "./web/dist/synth.js";
+import { MidiPlayer, parseMidi } from "./web/dist/midi.js";
 const bank = await (await fetch("data/patches.json")).json();
 const context = new AudioContext({ latencyHint: "interactive" });
 const synth = new LaSynth(bank, context);
@@ -79,7 +108,7 @@ function pick(id, audition) {
   if (audition) { const note = id === "drums-mt" ? 38 : 60; synth.noteOn(note, 0.8); setTimeout(() => synth.noteOff(note), 450); }
 }
 pick(current, false);
-$("volume").oninput = () => { synth.output.gain.value = +$("volume").value; for (const s of players) s.output.gain.value = +$("volume").value; };
+$("volume").oninput = () => { synth.output.gain.value = drums.output.gain.value = +$("volume").value; player.output.gain.value = +$("volume").value * 1.33; };
 $("reverb").oninput = () => pick(current, false);
 
 // On-screen and computer keyboard.
@@ -126,26 +155,71 @@ $("midi").onclick = async () => {
   } catch { status("MIDI access was not allowed."); }
 };
 
-// The demo song: one synth per channel, scheduled ahead on the audio clock.
-const song = await (await fetch("demo/amber-road.json")).json(); let players = [], playing;
-$("demo").onclick = async () => {
-  if (playing) { stopDemo(); return; }
-  await context.resume();
-  const channels = Object.fromEntries(Object.entries(song.channels).map(([channel, { timbre }]) => { const s = new LaSynth(bank, context); s.select(timbre); s.output.gain.value = +$("volume").value * 0.75; return [channel, s]; }));
-  players = Object.values(channels); const start = context.currentTime + 0.15, beat = 60 / song.bpm; let index = 0;
-  const notes = [...song.notes].sort((a, b) => a[0] - b[0]);
-  playing = setInterval(() => {
-    const horizon = context.currentTime + 0.4;
-    while (index < notes.length && start + notes[index][0] * beat < horizon) {
-      const [at, channel, midi, length, velocity] = notes[index++], s = channels[channel];
-      s.noteOn(midi, velocity / 127, start + at * beat);
-      setTimeout(() => s.noteOff(midi, start + (at + length) * beat), Math.max(0, (start + at * beat - context.currentTime) * 1000));
-    }
-    if (index >= notes.length && context.currentTime > start + (notes.at(-1)[0] + 8) * beat) stopDemo();
-  }, 50);
-  $("demo").textContent = "■ Stop"; status("Playing live in your browser: every note is synthesized now.");
+// Songs: Standard MIDI Files, from the list, a file of your own, a link or a drop.
+const player = new MidiPlayer(bank, context); player.output.gain.value = +$("volume").value * 1.33;
+const names = Object.fromEntries([...bank.timbres.map(t => [t.id, t.name.replace(/^LA /, "").replace(/^./, c => c.toUpperCase())]), ["drums-mt", "Drum kit"]]);
+const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+let loaded, seeking = false;
+const list = await (await fetch("demo/songs/index.json")).json();
+for (const song of list) {
+  const button = document.createElement("button"); button.className = "song"; button.dataset.path = song.path;
+  button.innerHTML = `<em>${song.kind}</em><b></b><span class="by"></span><span class="note"></span>`;
+  button.querySelector("b").textContent = `${song.title} · ${clock(song.seconds)}`; button.querySelector(".by").textContent = song.by; button.querySelector(".note").textContent = song.note;
+  button.onclick = () => openUrl(song.path, song.title);
+  $("songs").append(button);
+}
+async function openUrl(url, title) {
+  try {
+    status("Loading…"); const response = await fetch(url); if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    await start(parseMidi(await response.arrayBuffer()), decodeURIComponent(url.split("/").pop().split("?")[0]), url, title);
+  } catch (error) { status(`Could not play ${url}: ${error.message}`); }
+}
+async function openFile(file) {
+  try { await start(parseMidi(await file.arrayBuffer()), file.name.replace(/\.(mid|midi|kar)$/i, "")); }
+  catch (error) { status(`Could not play ${file.name}: ${error.message}`); }
+}
+async function start(song, title, path, listed) {
+  if (!song.events.some(e => e.type === "on")) throw new Error("the file has no notes");
+  loaded = { song, title: listed ?? (song.title || title), path };
+  for (const b of document.querySelectorAll(".song")) b.classList.toggle("on", b.dataset.path === path);
+  $("player").hidden = false; $("now").textContent = loaded.title; $("seek").max = song.duration;
+  $("channels").innerHTML = "";
+  await player.play(song, 0); drawChannels(); $("toggle").textContent = "■ Stop";
+  status("Playing live in your browser: every note is synthesized now.");
+}
+function drawChannels() {
+  const box = $("channels"); box.innerHTML = "";
+  for (const [channel, timbre] of player.timbres()) {
+    if (!loaded.song.channels.includes(channel)) continue;
+    const item = Object.assign(document.createElement("span"), { className: "channel" }); item.dataset.channel = channel;
+    item.innerHTML = "<i></i><span></span>"; item.lastChild.textContent = `${channel + 1} · ${names[timbre] ?? timbre}`; box.append(item);
+  }
+}
+player.onNote = (channel, timbre) => {
+  let item = document.querySelector(`.channel[data-channel="${channel}"]`);
+  if (!item || !item.lastChild.textContent.endsWith(names[timbre])) { drawChannels(); item = document.querySelector(`.channel[data-channel="${channel}"]`); }
+  const light = item?.firstChild; if (!light) return; light.classList.add("hit"); setTimeout(() => light.classList.remove("hit"), 60);
 };
-function stopDemo() { clearInterval(playing); playing = undefined; for (const s of players) { s.panic(); s.output.disconnect(); } players = []; $("demo").textContent = "▶ Play “Amber Road”"; status(""); }
+player.onEnd = () => { $("toggle").textContent = "▶ Play"; status(""); };
+$("toggle").onclick = async () => {
+  if (player.playing) { player.stop(); $("toggle").textContent = "▶ Play"; status(""); }
+  else if (loaded) { await player.play(loaded.song, +$("seek").value >= loaded.song.duration - 0.5 ? 0 : +$("seek").value); drawChannels(); $("toggle").textContent = "■ Stop"; }
+};
+$("seek").oninput = () => { seeking = true; $("time").textContent = `${clock(+$("seek").value)} / ${clock(loaded.song.duration)}`; };
+$("seek").onchange = async () => { seeking = false; if (loaded) { await player.play(loaded.song, +$("seek").value); drawChannels(); $("toggle").textContent = "■ Stop"; } };
+setInterval(() => { if (!loaded || seeking) return; const at = player.playing ? player.position : +$("seek").value; $("seek").value = at; $("time").textContent = `${clock(at)} / ${clock(loaded.song.duration)}`; }, 200);
+$("file").onclick = () => $("picker").click();
+$("picker").onchange = () => { const file = $("picker").files[0]; if (file) openFile(file); $("picker").value = ""; };
+$("fetch").onclick = () => { const url = $("link").value.trim(); if (url) openUrl(url); };
+$("link").onkeydown = event => { if (event.key === "Enter") $("fetch").click(); };
+let depth = 0;
+addEventListener("dragenter", event => { if (event.dataTransfer?.types.includes("Files")) { depth++; document.body.classList.add("dragging"); } });
+addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", event => event.preventDefault());
+addEventListener("drop", event => { event.preventDefault(); depth = 0; document.body.classList.remove("dragging"); const file = event.dataTransfer?.files[0]; if (file) openFile(file); });
+// ?midi=<url> opens a song from a link, e.g. index.html?midi=demo/songs/greensleeves.mid
+const shared = new URLSearchParams(location.search).get("midi");
+if (shared) { $("link").value = shared; status("Press any key or click to play the linked song."); addEventListener("pointerdown", () => openUrl(shared), { once: true }); }
 </script>
 </body>
 </html>

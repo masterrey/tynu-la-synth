@@ -24,9 +24,11 @@ uint32_t be(const std::vector<uint8_t>& d, size_t at, int bytes) { uint32_t v = 
 int timbreFor(int program) {
   static const char* byFamily[16] = {"mt-piano", "mt-vibes", "mt-organ", "mt-guitar", "mt-bass", "mt-strings", "mt-strings", "mt-brass",
                                      "mt-sax", "mt-flute", "mt-lead", "mt-warmpad", "mt-fantasia", "mt-kalimba", "mt-timpani", "mt-orchhit"};
-  static const std::pair<int, const char*> exact[] = {{6, "mt-harpsi"}, {7, "mt-clav"}, {8, "mt-bell"}, {9, "mt-bell"}, {11, "mt-vibes"}, {12, "mt-vibes"}, {14, "mt-bell"},
-                                                       {25, "mt-steel"}, {36, "mt-slap"}, {37, "mt-slap"}, {35, "mt-fretless"}, {45, "mt-pizz"}, {46, "mt-harp"}, {47, "mt-timpani"},
-                                                       {52, "mt-choir"}, {53, "mt-choir"}, {54, "mt-choir"}, {55, "mt-orchhit"}, {56, "mt-trumpet"}, {98, "mt-glass"}, {108, "mt-kalimba"}, {20, "mt-calliope"}};
+  // Same table as gmTimbre() in web/src/midi.ts.
+  static const std::pair<int, const char*> exact[] = {{6, "mt-harpsi"}, {7, "mt-clav"}, {8, "mt-bell"}, {9, "mt-bell"}, {10, "mt-bell"}, {11, "mt-vibes"}, {12, "mt-vibes"}, {13, "mt-kalimba"},
+                                                       {14, "mt-bell"}, {20, "mt-calliope"}, {35, "mt-fretless"}, {36, "mt-slap"}, {37, "mt-slap"}, {45, "mt-pizz"}, {46, "mt-harp"},
+                                                       {47, "mt-timpani"}, {52, "mt-choir"}, {53, "mt-choir"}, {54, "mt-choir"}, {55, "mt-orchhit"}, {56, "mt-trumpet"}, {78, "mt-calliope"},
+                                                       {98, "mt-glass"}, {108, "mt-kalimba"}, {112, "mt-bell"}, {114, "mt-steel"}};
   const char* id = byFamily[(program / 8) & 15];
   for (const auto& [p, name] : exact) if (p == program) id = name;
   const mtynu64::Patch* list = mtynu64::patches();
@@ -52,7 +54,7 @@ int main(int argc, char** argv) {
       uint8_t status = d[p];
       if (status & 0x80) p++; else status = running;
       if (status == 0xFF) { const uint8_t type = d[p++]; const uint32_t len = readVar(d, p); if (type == 0x51 && len == 3) events.push_back({tick, order++, 0xFF, 0, 0, be(d, p, 3)}); p += len; continue; }
-      if (status == 0xF0 || status == 0xF7) { p += readVar(d, p); continue; }
+      if (status == 0xF0 || status == 0xF7) { const uint32_t len = readVar(d, p); p += len; continue; }
       running = status; const int kind = status & 0xF0; const uint8_t a = d[p++]; const uint8_t b = (kind == 0xC0 || kind == 0xD0) ? 0 : d[p++];
       events.push_back({tick, order++, status, a, b, 0});
     }

@@ -1,0 +1,90 @@
+[
+ {
+  "path": "demo/amber-road.mid",
+  "title": "Amber Road",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "Strings, bells, brass, choir, timpani and drums.",
+  "seconds": 52
+ },
+ {
+  "path": "demo/songs/lantern-town.mid",
+  "title": "Lantern Town",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "A village waltz: kalimba, harp, flute and pizzicato.",
+  "seconds": 56
+ },
+ {
+  "path": "demo/songs/crystal-caves.mid",
+  "title": "Crystal Caves",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "A slow dungeon: glass pad, bells, fretless bass and timpani.",
+  "seconds": 64
+ },
+ {
+  "path": "demo/songs/harbor-dawn.mid",
+  "title": "Harbor Dawn",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "Calypso: steel drum, slap bass, guitar and congas.",
+  "seconds": 55
+ },
+ {
+  "path": "demo/songs/neon-chase.mid",
+  "title": "Neon Chase",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "Action at 150 bpm: square lead, synth bass, brass stabs and hits.",
+  "seconds": 34
+ },
+ {
+  "path": "demo/songs/rainy-library.mid",
+  "title": "Rainy Library",
+  "by": "Tynu",
+  "kind": "original",
+  "note": "A jazz ballad: piano, vibraphone, sax, fretless bass and ride.",
+  "seconds": 58
+ },
+ {
+  "path": "demo/songs/bach-prelude-in-c.mid",
+  "title": "Prelude in C major, BWV 846",
+  "by": "J. S. Bach (1722)",
+  "kind": "public domain",
+  "note": "Arranged for the LA piano, with a shortened ending.",
+  "seconds": 131
+ },
+ {
+  "path": "demo/songs/pachelbel-canon.mid",
+  "title": "Canon in D",
+  "by": "Johann Pachelbel (c. 1700)",
+  "kind": "public domain",
+  "note": "Strings, harpsichord, harp and flute over the ground bass.",
+  "seconds": 93
+ },
+ {
+  "path": "demo/songs/beethoven-ode-to-joy.mid",
+  "title": "Ode to Joy",
+  "by": "Ludwig van Beethoven (1824)",
+  "kind": "public domain",
+  "note": "The theme twice: flute, then brass and choir with timpani.",
+  "seconds": 73
+ },
+ {
+  "path": "demo/songs/grieg-mountain-king.mid",
+  "title": "In the Hall of the Mountain King",
+  "by": "Edvard Grieg (1875)",
+  "kind": "public domain",
+  "note": "Pizzicato and bass creep in, then brass, strings and timpani rush to the end.",
+  "seconds": 73
+ },
+ {
+  "path": "demo/songs/greensleeves.mid",
+  "title": "Greensleeves",
+  "by": "English traditional (16th c.)",
+  "kind": "public domain",
+  "note": "Flute over harp, strings and fretless bass; celesta joins the second time.",
+  "seconds": 118
+ }
+]

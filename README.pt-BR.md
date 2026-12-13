@@ -13,6 +13,9 @@ Ouça [`demo/amber-road.wav`](demo/amber-road.wav): "Amber Road", uma peça orig
 
 Uso, formato dos timbres e compilação estão no [README em inglês](README.md).
 
+
+**Músicas:** a [página de demonstração](https://masterrey.github.io/tynu-la-synth/) toca 11 arquivos General MIDI de [`demo/songs/`](demo/songs/). São seis originais (Amber Road, Lantern Town, Crystal Caves, Harbor Dawn, Neon Chase e Rainy Library) e cinco clássicos em domínio público com arranjos próprios (Bach, Pachelbel, Beethoven, Grieg e Greensleeves). Ela também toca **os seus MIDIs**: abra um arquivo, arraste para a página, cole um link ou use `?midi=<url>`. O arquivo é lido no navegador e não é enviado a lugar nenhum.
+
 ## Licença e crédito
 
 [Apache 2.0](LICENSE). Pode usar em produtos livres ou comerciais, modificar e redistribuir.

@@ -6,15 +6,36 @@
   "type": "module",
   "main": "web/dist/synth.js",
   "types": "web/dist/synth.d.ts",
-  "files": ["web/dist", "web/src", "data", "LICENSE", "NOTICE"],
-  "repository": { "type": "git", "url": "https://github.com/masterrey/tynu-la-synth.git" },
+  "files": [
+    "web/dist",
+    "web/src",
+    "data",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/masterrey/tynu-la-synth.git"
+  },
   "homepage": "https://masterrey.github.io/tynu-la-synth/",
-  "keywords": ["synthesizer", "web-audio", "la-synthesis", "mt-32", "vst3", "clap", "chiptune", "retro"],
+  "keywords": [
+    "synthesizer",
+    "web-audio",
+    "la-synthesis",
+    "mt-32",
+    "vst3",
+    "clap",
+    "chiptune",
+    "retro"
+  ],
   "scripts": {
     "build": "tsc -p web/tsconfig.json",
     "patches": "node tools/gen-patches.mjs",
     "demo": "node tools/make-demo.mjs",
-    "check": "node tests/check-attacks.mjs build/attacks.f32"
+    "check": "node tests/check-attacks.mjs build/attacks.f32",
+    "songs": "node tools/make-songs.mjs"
   },
-  "devDependencies": { "typescript": "^5.6.0" }
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
 }

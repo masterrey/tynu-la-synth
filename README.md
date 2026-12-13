@@ -21,6 +21,14 @@ MTynu64 is the "LA" sound family of the [Tynu](https://tynuengine.com) game engi
 
 **Listen:** [`demo/amber-road.wav`](demo/amber-road.wav). It is "Amber Road", an original 50-second piece rendered by the C++ core from [`demo/amber-road.mid`](demo/amber-road.mid).
 
+**Songs:** the [live demo](https://masterrey.github.io/tynu-la-synth/) plays 11 General MIDI files, all in [`demo/songs/`](demo/songs/):
+- **Originals** (free to use like the rest of the repository): Amber Road, Lantern Town (a village waltz), Crystal Caves (a dungeon), Harbor Dawn (calypso), Neon Chase (action) and Rainy Library (a jazz ballad).
+- **Public-domain classics, in original arrangements:** Bach's Prelude in C (BWV 846), Pachelbel's Canon in D, Beethoven's Ode to Joy, Grieg's In the Hall of the Mountain King and Greensleeves.
+
+The demo also plays **your own MIDI files**: open one, drop it on the page, paste a link, or link to the page with `?midi=<url>`. The file is read in the browser and never uploaded. A link only works if its site allows cross-origin requests.
+
+They are made by [`tools/make-songs.mjs`](tools/make-songs.mjs), which has a small note notation (`"F#4:1.5 E4:.5"`) for writing more.
+
 ## Use it
 
 ### In a web page
@@ -34,7 +42,18 @@ synth.noteOn(60, 0.8);                     // velocity 0-1
 setTimeout(() => synth.noteOff(60), 1000);
 ```
 
-`LaSynth` also has `sustain()`, `bend()` (semitones), `reverbSend`, `reverbSeconds` and `panic()`. The patch format and its validator are in [`web/src/la.ts`](web/src/la.ts) (`validateLaPatch`).
+`LaSynth` also has `sustain()`, `bend()` (semitones), `reverbSend`, `reverbSeconds` and `panic()`.
+
+To play a MIDI file:
+
+```js
+import { MidiPlayer, parseMidi } from "./web/dist/midi.js";
+const player = new MidiPlayer(bank, new AudioContext());
+const song = parseMidi(await (await fetch("demo/songs/greensleeves.mid")).arrayBuffer());
+await player.play(song);                   // player.play(song, 30) starts 30 s in; player.stop()
+```
+
+`parseMidi` reads format 0, 1 and 2 files with tempo changes. `MidiPlayer` gives each channel its own `LaSynth`, maps General MIDI programs with `gmTimbre()`, and plays channel 10 on the kit. It also handles volume, expression, pan, sustain, pitch bend and its range (RPN 0), and all-notes-off. The patch format and its validator are in [`web/src/la.ts`](web/src/la.ts) (`validateLaPatch`).
 
 ### In C++
 
