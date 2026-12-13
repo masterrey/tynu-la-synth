@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 · Copyright 2026 Reinaldo Ramos and Tynu contributors · Powered by Tynu -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tynu LA Synth · MTynu64</title>
+<meta name="description" content="MTynu64: an open LA-style synthesizer in the spirit of the late-80s PC sound modules. No ROM, no samples. Web, C++ and VST3/CLAP.">
+<style>
+  :root { color-scheme: dark; --bg:#14110f; --panel:#1e1a17; --line:#3a312a; --text:#f1e7da; --dim:#b3a493; --amber:#ffb23e; --amber-dim:#8a5a14; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1040px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { margin:0; font-size:30px; letter-spacing:.01em; } h1 span { color:var(--amber); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:22px 0 8px; }
+  p { color:var(--dim); margin:6px 0; } a { color:var(--amber); }
+  .bar { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:18px; }
+  .bar label { display:flex; gap:8px; align-items:center; color:var(--dim); font-size:13px; }
+  button { font:inherit; color:var(--text); background:#2a241f; border:1px solid var(--line); border-radius:7px; padding:6px 11px; cursor:pointer; }
+  button:hover, button:focus-visible { border-color:var(--amber-dim); outline:none; }
+  button.on { border-color:var(--amber); color:var(--amber); }
+  .primary { background:var(--amber); color:#1b1206; border-color:var(--amber); font-weight:600; }
+  .groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .group strong { display:block; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+  .group div { display:flex; flex-wrap:wrap; gap:6px; }
+  .keys { position:relative; height:150px; margin-top:12px; user-select:none; touch-action:none; }
+  .key { position:absolute; top:0; border:1px solid #000; border-radius:0 0 6px 6px; }
+  .white { background:#efe6d8; height:150px; z-index:1; } .black { background:#231d18; height:92px; z-index:2; }
+  .key.down { background:var(--amber); }
+  .key small { position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:11px; color:#6d5d4b; }
+  .black small { color:#9a8a77; }
+  #status { min-height:1.5em; }
+  footer { margin-top:40px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tynu LA Synth · <span>MTynu64</span></h1>
+  <p>An open synthesizer in the spirit of the late-80s LA sound modules: partials in pairs, time-variant filters, ring modulation and generated attacks. No ROM and no recorded samples: every sound is computed live. The same engine plays in the browser (Web Audio), in C++ and as a VST3/CLAP instrument.</p>
+  <div class="bar">
+    <button id="demo" class="primary">▶ Play “Amber Road”</button>
+    <button id="midi">Connect MIDI keyboard</button>
+    <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+    <label>Reverb <input id="reverb" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+    <label>Octave <button id="down">−</button><span id="octave">4</span><button id="up">+</button></label>
+    <span id="status"></span>
+  </div>
+  <h2>Timbres</h2>
+  <div class="groups" id="groups"></div>
+  <h2>Keyboard · computer keys A W S E D F T G Y H U J K O L P</h2>
+  <div class="keys" id="keys"></div>
+  <footer>
+    Apache-2.0 · <a href="https://github.com/masterrey/tynu-la-synth">Source, C++ core and VST3/CLAP plugin</a> · <a href="demo/amber-road.mid">Demo MIDI</a> · <a href="demo/amber-road.wav">Demo WAV</a><br>
+    Powered by Tynu · <a href="https://tynuengine.com">tynuengine.com</a>. Not affiliated with Roland; MT-32 is a trademark of its owner.
+  </footer>
+</main>
+<script type="module">
+import { LaSynth } from "./web/dist/synth.js";
+const bank = await (await fetch("data/patches.json")).json();
+const context = new AudioContext({ latencyHint: "interactive" });
+const synth = new LaSynth(bank, context);
+const $ = id => document.getElementById(id), status = text => $("status").textContent = text;
+const CATEGORIES = { lead: "Leads", pad: "Pads", bass: "Basses", keys: "Keys and mallets", fx: "Effects" };
+let current = bank.timbres[0].id;
+
+// Timbre buttons, by category, plus the kit.
+for (const [category, title] of Object.entries(CATEGORIES)) {
+  const group = Object.assign(document.createElement("section"), { className: "group" }), list = document.createElement("div");
+  group.append(Object.assign(document.createElement("strong"), { textContent: title }), list);
+  const items = bank.timbres.filter(t => t.category === category).map(t => [t.id, t.name.replace(/^LA /, "").replace(/^./, c => c.toUpperCase())]);
+  if (category === "fx") items.push(["drums-mt", "Drum kit"]);
+  for (const [id, name] of items) { const button = Object.assign(document.createElement("button"), { textContent: name, onclick: () => pick(id, true) }); button.dataset.id = id; list.append(button); }
+  $("groups").append(group);
+}
+function pick(id, audition) {
+  current = id; synth.select(id); synth.reverbSend = +$("reverb").value * (id === "drums-mt" ? bank.kit.reverb : bank.timbres.find(t => t.id === id).reverb) / 0.35;
+  for (const button of document.querySelectorAll("[data-id]")) button.classList.toggle("on", button.dataset.id === id);
+  if (audition) { const note = id === "drums-mt" ? 38 : 60; synth.noteOn(note, 0.8); setTimeout(() => synth.noteOff(note), 450); }
+}
+pick(current, false);
+$("volume").oninput = () => { synth.output.gain.value = +$("volume").value; for (const s of players) s.output.gain.value = +$("volume").value; };
+$("reverb").oninput = () => pick(current, false);
+
+// On-screen and computer keyboard.
+let octave = 4; const held = new Set(), keysDown = new Set();
+const KEYS = "awsedftgyhujkolp", BLACK = [1, 3, 6, 8, 10];
+function drawKeys() {
+  const box = $("keys"); box.innerHTML = ""; const whites = []; const base = 12 * octave + 12;
+  for (let i = 0; i < 25; i++) if (!BLACK.includes(i % 12)) whites.push(i);
+  const width = 100 / whites.length;
+  for (let i = 0; i < 25; i++) {
+    const black = BLACK.includes(i % 12), index = whites.filter(w => w < i).length, key = document.createElement("div");
+    key.className = `key ${black ? "black" : "white"}`; key.dataset.midi = base + i;
+    key.style.left = `${black ? index * width - width * 0.3 : index * width}%`; key.style.width = `${black ? width * 0.6 : width}%`;
+    if (i < KEYS.length) key.innerHTML = `<small>${KEYS[i].toUpperCase()}</small>`;
+    key.onpointerdown = event => { key.setPointerCapture(event.pointerId); press(base + i, 0.8); };
+    key.onpointerup = key.onpointercancel = () => release(base + i);
+    box.append(key);
+  }
+}
+const mark = (midi, on) => document.querySelector(`.key[data-midi="${midi}"]`)?.classList.toggle("down", on);
+function press(midi, velocity) { if (held.has(midi)) return; held.add(midi); synth.noteOn(midi, velocity); mark(midi, true); }
+function release(midi) { if (!held.delete(midi)) return; synth.noteOff(midi); mark(midi, false); }
+drawKeys();
+const setOctave = value => { octave = Math.max(1, Math.min(7, value)); $("octave").textContent = octave; drawKeys(); };
+$("down").onclick = () => setOctave(octave - 1); $("up").onclick = () => setOctave(octave + 1);
+addEventListener("keydown", event => { if (event.repeat || event.target.tagName === "INPUT") return; const i = KEYS.indexOf(event.key.toLowerCase()); if (i >= 0) { keysDown.add(event.key.toLowerCase()); press(12 * octave + 12 + i, 0.8); } if (event.key === "z") setOctave(octave - 1); if (event.key === "x") setOctave(octave + 1); });
+addEventListener("keyup", event => { const i = KEYS.indexOf(event.key.toLowerCase()); if (i >= 0) release(12 * octave + 12 + i); });
+
+// Web MIDI: channel 10 plays the kit.
+const drums = new LaSynth(bank, context); drums.select("drums-mt");
+$("midi").onclick = async () => {
+  if (!navigator.requestMIDIAccess) { status("This browser has no Web MIDI."); return; }
+  try {
+    const access = await navigator.requestMIDIAccess(); const down = new Set();
+    const listen = () => { for (const input of access.inputs.values()) input.onmidimessage = ({ data: [s, a, b] }) => {
+      const kind = s & 0xF0, target = (s & 15) === 9 ? drums : synth;
+      if (kind === 0x90 && b > 0) { down.add(a); target.noteOn(a, b / 127); mark(a, true); }
+      else if (kind === 0x80 || kind === 0x90) { down.delete(a); target.noteOff(a); mark(a, false); }
+      else if (kind === 0xE0) target.bend(((b << 7 | a) - 8192) / 8192 * 2);
+      else if (kind === 0xB0 && a === 64) target.sustain(b >= 64, down);
+      else if (kind === 0xC0 && (s & 15) !== 9) { const timbre = bank.timbres[a % bank.timbres.length]; pick(timbre.id, false); }
+    }; status(`MIDI: ${[...access.inputs.values()].map(i => i.name).join(", ") || "no input yet"}`); };
+    access.onstatechange = listen; listen(); $("midi").classList.add("on");
+  } catch { status("MIDI access was not allowed."); }
+};
+
+// The demo song: one synth per channel, scheduled ahead on the audio clock.
+const song = await (await fetch("demo/amber-road.json")).json(); let players = [], playing;
+$("demo").onclick = async () => {
+  if (playing) { stopDemo(); return; }
+  await context.resume();
+  const channels = Object.fromEntries(Object.entries(song.channels).map(([channel, { timbre }]) => { const s = new LaSynth(bank, context); s.select(timbre); s.output.gain.value = +$("volume").value * 0.75; return [channel, s]; }));
+  players = Object.values(channels); const start = context.currentTime + 0.15, beat = 60 / song.bpm; let index = 0;
+  const notes = [...song.notes].sort((a, b) => a[0] - b[0]);
+  playing = setInterval(() => {
+    const horizon = context.currentTime + 0.4;
+    while (index < notes.length && start + notes[index][0] * beat < horizon) {
+      const [at, channel, midi, length, velocity] = notes[index++], s = channels[channel];
+      s.noteOn(midi, velocity / 127, start + at * beat);
+      setTimeout(() => s.noteOff(midi, start + (at + length) * beat), Math.max(0, (start + at * beat - context.currentTime) * 1000));
+    }
+    if (index >= notes.length && context.currentTime > start + (notes.at(-1)[0] + 8) * beat) stopDemo();
+  }, 50);
+  $("demo").textContent = "■ Stop"; status("Playing live in your browser: every note is synthesized now.");
+};
+function stopDemo() { clearInterval(playing); playing = undefined; for (const s of players) { s.panic(); s.output.disconnect(); } players = []; $("demo").textContent = "▶ Play “Amber Road”"; status(""); }
+</script>
+</body>
+</html>

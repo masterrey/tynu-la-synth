@@ -1,0 +1,20 @@
+{
+  "name": "tynu-la-synth",
+  "version": "1.0.0",
+  "description": "MTynu64: an open LA-style synthesizer (Web Audio, C++, VST3/CLAP). No ROM, no samples. Powered by Tynu.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "web/dist/synth.js",
+  "types": "web/dist/synth.d.ts",
+  "files": ["web/dist", "web/src", "data", "LICENSE", "NOTICE"],
+  "repository": { "type": "git", "url": "https://github.com/masterrey/tynu-la-synth.git" },
+  "homepage": "https://masterrey.github.io/tynu-la-synth/",
+  "keywords": ["synthesizer", "web-audio", "la-synthesis", "mt-32", "vst3", "clap", "chiptune", "retro"],
+  "scripts": {
+    "build": "tsc -p web/tsconfig.json",
+    "patches": "node tools/gen-patches.mjs",
+    "demo": "node tools/make-demo.mjs",
+    "check": "node tests/check-attacks.mjs build/attacks.f32"
+  },
+  "devDependencies": { "typescript": "^5.6.0" }
+}
