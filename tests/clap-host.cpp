@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
   clap_audio_buffer_t out{}; out.data32 = channels; out.channel_count = 2;
   clap_input_events_t in{}; in.size = inSize; in.get = inGet; clap_output_events_t outEvents{}; outEvents.try_push = outPush;
   int failures = 0; int64_t steady = 0;
-  for (int program : {0, 1, 4, 5, 8, 26}) {
+  for (int program : {0, 1, 4, 5, 8, 26, 27, 28, 40, 55, 62, 69}) {
     double sum = 0, peak = 0; bool finite = true;
     for (int b = 0; b < int(2.0 * rate / block); b++) {
       notes.clear(); params.clear(); queue.clear();

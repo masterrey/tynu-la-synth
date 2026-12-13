@@ -42,6 +42,7 @@
   .channel { font-size:12px; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:3px 8px; display:flex; gap:6px; align-items:center; }
   .channel i { width:8px; height:8px; border-radius:50%; background:#3a312a; transition:background .25s; } .channel i.hit { background:var(--amber); transition:none; }
   .open { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .open select { font:inherit; color:var(--text); background:#2a241f; border:1px solid var(--line); border-radius:7px; padding:5px 8px; }
   .open input[type=url] { flex:1; min-width:220px; font:inherit; color:var(--text); background:#2a241f; border:1px solid var(--line); border-radius:7px; padding:6px 10px; }
   #drop { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,17,15,.85); border:3px dashed var(--amber); font-size:22px; color:var(--amber); z-index:9; }
   body.dragging #drop { display:grid; }
@@ -66,8 +67,9 @@
     <input id="picker" type="file" accept=".mid,.midi,.kar,audio/midi" hidden>
     <input id="link" type="url" placeholder="…or paste a link to a .mid file (the site must allow it)">
     <button id="fetch">Play link</button>
+    <label>Programs <select id="mode"><option value="auto">Auto: MT-32 if the file asks for it</option><option value="gm">General MIDI</option><option value="mt32">MT-32 preset tones</option></select></label>
   </div>
-  <p>Drop any .mid file on this page to play it. General MIDI programs go to the nearest MTynu64 timbre and channel 10 plays the drum kit. Nothing is uploaded: the file is read in your browser.</p>
+  <p>Drop any .mid file on this page to play it. General MIDI programs go to the nearest MTynu64 timbre and channel 10 plays the drum kit (the whole drum map, notes 35 to 81). Music written for an MT-32 numbers its instruments differently: in MT-32 mode each program change picks the MTynu64 timbre nearest that MT-32 preset tone. Auto turns it on when the file sends MT-32 SysEx. Custom MT-32 tones sent by SysEx are not reproduced. Nothing is uploaded: the file is read in your browser.</p>
   <div class="player" id="player" hidden>
     <button id="toggle">■ Stop</button><span id="now"></span><span id="time"></span>
     <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position">
@@ -185,7 +187,7 @@ async function start(song, title, path, listed) {
   $("player").hidden = false; $("now").textContent = loaded.title; $("seek").max = song.duration;
   $("channels").innerHTML = "";
   await player.play(song, 0); drawChannels(); $("toggle").textContent = "■ Stop";
-  status("Playing live in your browser: every note is synthesized now.");
+  status(`Playing live in your browser${player.mt32 ? " in MT-32 mode" : ""}: every note is synthesized now.`);
 }
 function drawChannels() {
   const box = $("channels"); box.innerHTML = "";
@@ -208,6 +210,14 @@ $("toggle").onclick = async () => {
 $("seek").oninput = () => { seeking = true; $("time").textContent = `${clock(+$("seek").value)} / ${clock(loaded.song.duration)}`; };
 $("seek").onchange = async () => { seeking = false; if (loaded) { await player.play(loaded.song, +$("seek").value); drawChannels(); $("toggle").textContent = "■ Stop"; } };
 setInterval(() => { if (!loaded || seeking) return; const at = player.playing ? player.position : +$("seek").value; $("seek").value = at; $("time").textContent = `${clock(at)} / ${clock(loaded.song.duration)}`; }, 200);
+// Program mode: General MIDI, MT-32 preset tones, or auto (?mode=gm|mt32 in the link). A change replays from here.
+const modeParam = new URLSearchParams(location.search).get("mode");
+if (modeParam === "gm" || modeParam === "mt32") $("mode").value = modeParam;
+player.mode = $("mode").value;
+$("mode").onchange = async () => {
+  player.mode = $("mode").value;
+  if (loaded && player.playing) { await player.play(loaded.song, player.position); drawChannels(); status(`Playing${player.mt32 ? " in MT-32 mode" : " as General MIDI"}.`); }
+};
 $("file").onclick = () => $("picker").click();
 $("picker").onchange = () => { const file = $("picker").files[0]; if (file) openFile(file); $("picker").value = ""; };
 $("fetch").onclick = () => { const url = $("link").value.trim(); if (url) openUrl(url); };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 
-import { LA_CHARACTER, laCharacterCurve, laRelease, renderLaAttack, type LaAttack, type LaPatch, type LaPoint } from "./la.js";
+import { LA_CHARACTER, laCharacterCurve, laNoise, laRelease, renderLaAttack, type LaAttack, type LaPatch, type LaPoint } from "./la.js";
 
 /** A playable MTynu64 timbre: an LA patch with its level, pan and suggested reverb send. */
 export interface Timbre { id: string; name: string; category: string; volume: number; pan: number; reverb: number; la: LaPatch }
@@ -20,7 +20,7 @@ export class LaSynth {
   readonly context: BaseAudioContext;
   readonly output: GainNode;
   #input: GainNode; #reverb: GainNode; #convolver: ConvolverNode;
-  #attacks = new Map<string, AudioBuffer>(); #pulses = new Map<number, PeriodicWave>();
+  #attacks = new Map<string, AudioBuffer>(); #noise: AudioBuffer | undefined; #pulses = new Map<number, PeriodicWave>();
   #voices: Voice[] = []; #sustain = false; #bend = 0; #bendNodes = new Set<AudioParam>();
   timbre: Timbre | "kit"; reverbSend: number;
   /** Most notes sounding at once; the oldest is cut first. */
@@ -93,13 +93,19 @@ export class LaSynth {
         const source = c.createBufferSource(); source.buffer = this.#attack(partial.attack ?? "click", pitch); source.detune.value = this.#bend; detunes.push(source.detune);
         gain.gain.value = partial.level; source.connect(gain); source.start(at); sources.push(source); ends = Math.max(ends, at + source.buffer.duration + 0.05);
       } else {
-        const oscillator = c.createOscillator(), f = f0 * (partial.ratio ?? 1) * 2 ** (((partial.coarse ?? 0) * 100 + (partial.fine ?? 0)) / 1200);
-        if (partial.wave === "pulse") oscillator.setPeriodicWave(this.#pulse(partial.duty ?? 0.5)); else oscillator.type = partial.wave;
-        oscillator.frequency.value = f; oscillator.detune.value = this.#bend; detunes.push(oscillator.detune);
-        if (partial.vibrato && partial.vibrato.rate > 0 && partial.vibrato.depth > 0) {
+        const f = f0 * (partial.ratio ?? 1) * 2 ** (((partial.coarse ?? 0) * 100 + (partial.fine ?? 0)) / 1200);
+        let oscillator: OscillatorNode | AudioBufferSourceNode, tone: OscillatorNode | undefined;
+        // A noise partial has no pitch: looped seeded noise, coloured only by its filter (which follows the note).
+        if (partial.wave === "noise") { const noise = c.createBufferSource(); noise.buffer = this.#noiseBuffer(); noise.loop = true; oscillator = noise; }
+        else {
+          tone = c.createOscillator(); oscillator = tone;
+          if (partial.wave === "pulse") tone.setPeriodicWave(this.#pulse(partial.duty ?? 0.5)); else tone.type = partial.wave;
+          tone.frequency.value = f; tone.detune.value = this.#bend; detunes.push(tone.detune);
+        }
+        if (tone && partial.vibrato && partial.vibrato.rate > 0 && partial.vibrato.depth > 0) {
           const lfo = c.createOscillator(), depth = c.createGain(), delay = partial.vibrato.delay ?? 0; lfo.frequency.value = partial.vibrato.rate;
           depth.gain.setValueAtTime(0, at); depth.gain.setValueAtTime(0, at + delay); depth.gain.linearRampToValueAtTime(f * (2 ** (partial.vibrato.depth / 12) - 1), at + delay + 0.4);
-          lfo.connect(depth); depth.connect(oscillator.frequency); nodes.push(depth); lfo.start(at); sources.push(lfo);
+          lfo.connect(depth); depth.connect(tone.frequency); nodes.push(depth); lfo.start(at); sources.push(lfo);
         }
         let node: AudioNode = oscillator;
         if (partial.filter) {
@@ -149,6 +155,11 @@ export class LaSynth {
     return voice;
   }
 
+  #noiseBuffer(): AudioBuffer {
+    const c = this.context;
+    if (!this.#noise) { const data = laNoise(c.sampleRate); this.#noise = c.createBuffer(1, data.length, c.sampleRate); this.#noise.getChannelData(0).set(data); }
+    return this.#noise;
+  }
   #attack(kind: LaAttack, midi: number): AudioBuffer {
     const c = this.context, key = `${kind}:${midi}`;
     let buffer = this.#attacks.get(key);

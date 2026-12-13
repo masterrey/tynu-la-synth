@@ -2,25 +2,23 @@
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 //
 // Plays Standard MIDI Files (General MIDI) on MTynu64: one LaSynth per channel, channel 10 on the drum kit, each GM
-// program mapped to the nearest MTynu64 timbre (the same table as tools/render-midi.cpp).
+// program mapped to the nearest MTynu64 timbre (data/programs.json, the same maps as tools/render-midi.cpp). MT-32 mode
+// reads program changes as the Roland MT-32's own 128 preset tones, for the music of old PC games.
+import { GM_PROGRAMS, MT32_PROGRAMS } from "./programs.js";
 import { LaSynth, type Bank } from "./synth.js";
+export { GM_PROGRAMS, MT32_PROGRAMS };
 
 export type MidiEventType = "on" | "off" | "program" | "control" | "bend";
 export interface MidiEvent { time: number; channel: number; type: MidiEventType; a: number; b: number }
-export interface MidiSong { title: string; duration: number; events: MidiEvent[]; channels: number[] }
+/** mt32: the file sends Roland MT-32 SysEx (manufacturer 41h, model 16h), so it was written for an MT-32. */
+export interface MidiSong { title: string; duration: number; events: MidiEvent[]; channels: number[]; mt32: boolean }
+/** How program changes are read: General MIDI, MT-32 preset tones, or "auto" (MT-32 when the song sends MT-32 SysEx). */
+export type ProgramMode = "auto" | "gm" | "mt32";
 
-/** The MTynu64 timbre (or "drums-mt") for a General MIDI program, 0-127. */
-export function gmTimbre(program: number): string {
-  const byFamily = ["mt-piano", "mt-vibes", "mt-organ", "mt-guitar", "mt-bass", "mt-strings", "mt-strings", "mt-brass",
-    "mt-sax", "mt-flute", "mt-lead", "mt-warmpad", "mt-fantasia", "mt-kalimba", "mt-timpani", "mt-orchhit"];
-  return GM_EXACT[program] ?? byFamily[(program >> 3) & 15]!;
-}
-const GM_EXACT: Record<number, string> = {
-  6: "mt-harpsi", 7: "mt-clav", 8: "mt-bell", 9: "mt-bell", 10: "mt-bell", 11: "mt-vibes", 12: "mt-vibes", 13: "mt-kalimba", 14: "mt-bell",
-  20: "mt-calliope", 35: "mt-fretless", 36: "mt-slap", 37: "mt-slap", 45: "mt-pizz", 46: "mt-harp", 47: "mt-timpani",
-  52: "mt-choir", 53: "mt-choir", 54: "mt-choir", 55: "mt-orchhit", 56: "mt-trumpet", 78: "mt-calliope", 98: "mt-glass",
-  108: "mt-kalimba", 112: "mt-bell", 114: "mt-steel",
-};
+/** The MTynu64 timbre for a General MIDI program, 0-127. */
+export function gmTimbre(program: number): string { return GM_PROGRAMS[program & 127]!; }
+/** The MTynu64 timbre for an MT-32 preset tone, 0-127. */
+export function mt32Timbre(program: number): string { return MT32_PROGRAMS[program & 127]!; }
 
 /** Reads a Standard MIDI File (format 0, 1 or 2; ticks per quarter note). Times are in seconds. */
 export function parseMidi(input: ArrayBuffer | Uint8Array): MidiSong {
@@ -31,7 +29,7 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiSong {
   const format = be(8, 2), trackCount = be(10, 2), division = be(12, 2);
   if (division & 0x8000) throw new Error("MIDI files timed in SMPTE frames are not supported.");
   type Raw = { tick: number; order: number; status: number; a: number; b: number; tempo?: number };
-  const raw: Raw[] = []; let title = "", order = 0, at = 8 + be(4, 4), offset = 0;
+  const raw: Raw[] = []; let title = "", order = 0, at = 8 + be(4, 4), offset = 0, mt32 = false;
   for (let track = 0; track < trackCount && at + 8 <= d.length; track++) {
     const end = Math.min(d.length, at + 8 + be(at + 4, 4)); let p = at + 8, tick = offset, running = 0;
     const vlq = () => { let v = 0, byte: number; do { byte = d[p++] ?? 0; v = v * 128 + (byte & 0x7f); } while (byte & 0x80 && p < end); return v; };
@@ -45,7 +43,10 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiSong {
         if (type === 0x03 && !title && track === 0) title = text(p, length).trim();
         p += length; continue;
       }
-      if (status === 0xf0 || status === 0xf7) { const length = vlq(); p += length; continue; } // (p += vlq() would add to the old p)
+      if (status === 0xf0 || status === 0xf7) { // (p += vlq() would add to the old p)
+        const length = vlq(); if (status === 0xf0 && length >= 3 && d[p] === 0x41 && d[p + 2] === 0x16) mt32 = true;
+        p += length; continue;
+      }
       if (status < 0x80) { p++; continue; } // data byte with no running status: skip it
       running = status; const kind = status & 0xf0, a = d[p++] ?? 0, b = kind === 0xc0 || kind === 0xd0 ? 0 : d[p++] ?? 0;
       raw.push({ tick, order: order++, status, a, b });
@@ -64,7 +65,7 @@ export function parseMidi(input: ArrayBuffer | Uint8Array): MidiSong {
     if (type === "on") used.add(channel);
     events.push({ time: seconds, channel, type, a: e.a, b: e.b });
   }
-  return { title, duration: seconds, events, channels: [...used].sort((x, y) => x - y) };
+  return { title, duration: seconds, events, channels: [...used].sort((x, y) => x - y), mt32 };
 }
 
 interface Channel { synth: LaSynth; panner: StereoPannerNode; volume: number; expression: number; pedal: boolean; held: Set<number>; sustained: Set<number>; program: number; bendRange: number; rpn: number }
@@ -76,7 +77,9 @@ export class MidiPlayer {
   onNote?: (channel: number, timbre: string) => void;
   /** Called when the song ends by itself. */
   onEnd?: () => void;
-  #channels = new Map<number, Channel>(); #song?: MidiSong; #index = 0; #start = 0; #timer?: ReturnType<typeof setInterval>; #from = 0;
+  /** How program changes are read (see ProgramMode); takes effect at the next play(). */
+  mode: ProgramMode = "auto";
+  #mt32 = false; #channels = new Map<number, Channel>(); #song?: MidiSong; #index = 0; #start = 0; #timer?: ReturnType<typeof setInterval>; #from = 0;
 
   constructor(readonly bank: Bank, readonly context: AudioContext, destination: AudioNode = context.destination) {
     this.output = context.createGain(); this.output.gain.value = 0.8; this.output.connect(destination);
@@ -86,13 +89,20 @@ export class MidiPlayer {
   /** Seconds into the song. */
   get position() { return this.#song ? Math.min(this.#song.duration, Math.max(0, this.context.currentTime - this.#start)) : 0; }
   get song() { return this.#song; }
+  /** True while the song plays in MT-32 mode. */
+  get mt32() { return this.#mt32; }
+  /** The timbre a program plays in the current mode. */
+  timbreFor(program: number) { return this.#mt32 ? mt32Timbre(program) : gmTimbre(program); }
   /** The timbre each channel is playing now. */
-  timbres(): Map<number, string> { const map = new Map<number, string>(); for (const [n, c] of this.#channels) map.set(n, n === 9 ? "drums-mt" : gmTimbre(c.program)); return map; }
+  timbres(): Map<number, string> { const map = new Map<number, string>(); for (const [n, c] of this.#channels) map.set(n, n === 9 ? "drums-mt" : this.timbreFor(c.program)); return map; }
 
   /** Starts the song from a time in seconds. Program and controller changes before that time are applied first. */
   async play(song: MidiSong, from = 0) {
     this.stop(); await this.context.resume();
-    this.#song = song; this.#from = from; this.#start = this.context.currentTime + 0.12 - from; this.#index = 0;
+    this.#song = song; this.#from = from; this.#mt32 = this.mode === "mt32" || (this.mode === "auto" && song.mt32);
+    // A new song (or mode) starts every channel back on program 0.
+    for (const [n, c] of this.#channels) { c.program = 0; if (n !== 9) c.synth.select(this.timbreFor(0)); }
+    this.#start = this.context.currentTime + 0.12 - from; this.#index = 0;
     for (; this.#index < song.events.length && song.events[this.#index]!.time < from; this.#index++) {
       const e = song.events[this.#index]!; if (e.type === "program" || e.type === "control") this.#apply(e, this.context.currentTime, true);
     }
@@ -109,7 +119,7 @@ export class MidiPlayer {
     let c = this.#channels.get(n);
     if (!c) {
       const synth = new LaSynth(this.bank, this.context), panner = this.context.createStereoPanner();
-      synth.output.disconnect(); synth.output.connect(panner); panner.connect(this.output); synth.select(n === 9 ? "drums-mt" : gmTimbre(0));
+      synth.output.disconnect(); synth.output.connect(panner); panner.connect(this.output); synth.select(n === 9 ? "drums-mt" : this.timbreFor(0));
       c = { synth, panner, volume: 100 / 127, expression: 1, pedal: false, held: new Set(), sustained: new Set(), program: 0, bendRange: 2, rpn: -1 };
       this.#gain(c, this.context.currentTime); this.#channels.set(n, c);
     }
@@ -134,14 +144,14 @@ export class MidiPlayer {
     switch (e.type) {
       case "on":
         c.sustained.delete(e.a); c.held.add(e.a); c.synth.noteOn(e.a, e.b / 127, at);
-        if (this.onNote) { const timbre = e.channel === 9 ? "drums-mt" : gmTimbre(c.program); setTimeout(() => this.onNote?.(e.channel, timbre), delay); }
+        if (this.onNote) { const timbre = e.channel === 9 ? "drums-mt" : this.timbreFor(c.program); setTimeout(() => this.onNote?.(e.channel, timbre), delay); }
         break;
       case "off":
         c.held.delete(e.a);
         if (c.pedal) c.sustained.add(e.a); else c.synth.noteOff(e.a, at);
         break;
       case "program":
-        if (e.channel !== 9) { c.program = e.a; c.synth.select(gmTimbre(e.a)); }
+        if (e.channel !== 9) { c.program = e.a; c.synth.select(this.timbreFor(e.a)); }
         break;
       case "bend": {
         const semitones = ((e.b << 7 | e.a) - 8192) / 8192 * c.bendRange;

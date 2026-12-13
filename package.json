@@ -1,6 +1,6 @@
 {
   "name": "tynu-la-synth",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "MTynu64: an open LA-style synthesizer (Web Audio, C++, VST3/CLAP). No ROM, no samples. Powered by Tynu.",
   "license": "Apache-2.0",
   "type": "module",

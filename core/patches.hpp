@@ -8,13 +8,13 @@
 
 namespace mtynu64 {
 
-constexpr int kPatchCount = 27;
-constexpr int kDrumPieceCount = 15;
+constexpr int kPatchCount = 69;
+constexpr int kDrumPieceCount = 47;
 constexpr float kKitReverb = 0.3f;
 /** The program number of the drum kit (after the timbres). */
 constexpr int kDrumProgram = kPatchCount;
 
-/** The 27 MTynu64 timbres. */
+/** The 69 MTynu64 timbres. */
 inline const Patch* patches() {
   static const auto table = [] {
     std::array<Patch, kPatchCount> list{};
@@ -653,6 +653,1038 @@ inline const Patch* patches() {
         p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.01f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
       }
     }
+    { Patch& t = list[n++]; t.id = "mt-epiano"; t.name = "Electric piano"; t.category = "keys";
+      t.volume = 0.54f; t.pan = 0.1f; t.reverb = 0.4f; t.ringGain = 1.6f;
+      t.ring[0] = false; t.ring[1] = true; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Mallet;
+        p.level = 0.25f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.75f;
+        p.hasAmp = true; p.release = 0.3f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {0.4f, 0.6f}, {3.2f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 4.6f; p.tremoloDepth = 0.18f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {0.25f, 0.15f}, {1.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Sine;
+        p.ratio = 14.0f;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.08f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-honkytonk"; t.name = "Honky-tonk piano"; t.category = "keys";
+      t.volume = 0.9f; t.pan = -0.1f; t.reverb = 0.3f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Hammer;
+        p.level = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = -14.0f;
+        p.level = 0.35f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.8f;
+        p.octaves = 3.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.4f}, {1.4f, -2.2f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.004f, 1.0f}, {0.3f, 0.5f}, {2.4f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sawtooth;
+        p.fine = 14.0f;
+        p.level = 0.35f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.8f;
+        p.octaves = 3.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.4f}, {1.4f, -2.2f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.004f, 1.0f}, {0.3f, 0.5f}, {2.4f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Triangle;
+        p.level = 0.25f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.004f, 1.0f}, {2.6f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-marimba"; t.name = "Marimba"; t.category = "keys";
+      t.volume = 0.516f; t.pan = 0.2f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Mallet;
+        p.level = 0.35f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.8f;
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.55f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.ratio = 4.0f;
+        p.level = 0.25f;
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.09f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-xylophone"; t.name = "Xylophone"; t.category = "keys";
+      t.volume = 0.744f; t.pan = -0.2f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Click;
+        p.level = 0.35f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.7f;
+        p.hasAmp = true; p.release = 0.06f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.28f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.ratio = 3.0f;
+        p.level = 0.4f;
+        p.hasAmp = true; p.release = 0.04f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.12f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Sine;
+        p.ratio = 6.3f;
+        p.level = 0.15f;
+        p.hasAmp = true; p.release = 0.03f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.04f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-tubebell"; t.name = "Tubular bell"; t.category = "keys";
+      t.volume = 0.288f; t.pan = 0.15f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = true; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Mallet;
+        p.level = 0.3f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.6f;
+        p.hasAmp = true; p.release = 1.0f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {4.0f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.8f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {2.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Sine;
+        p.ratio = 2.42f;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.6f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {1.8f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-pipeorgan"; t.name = "Pipe organ"; t.category = "keys";
+      t.volume = 0.408f; t.pan = 0.0f; t.reverb = 0.7f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.12f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Pulse;
+        p.duty = 0.4f;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.7f;
+        p.octaves = 2.0f;
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.06f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.coarse = -12.0f;
+        p.level = 0.45f;
+        p.hasAmp = true; p.release = 0.3f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Triangle;
+        p.coarse = 12.0f;
+        p.fine = 3.0f;
+        p.level = 0.3f;
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.05f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-accordion"; t.name = "Accordion"; t.category = "keys";
+      t.volume = 0.6f; t.pan = -0.2f; t.reverb = 0.35f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Pulse;
+        p.duty = 0.3f;
+        p.fine = -9.0f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.6f;
+        p.octaves = 2.4f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.3f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 6.5f; p.tremoloDepth = 0.12f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Pulse;
+        p.duty = 0.3f;
+        p.fine = 9.0f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.6f;
+        p.octaves = 2.4f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.3f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sawtooth;
+        p.coarse = 12.0f;
+        p.level = 0.15f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.5f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.05f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-harmonica"; t.name = "Harmonica"; t.category = "lead";
+      t.volume = 0.924f; t.pan = 0.2f; t.reverb = 0.35f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.3f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Pulse;
+        p.duty = 0.22f;
+        p.level = 0.55f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 2.2f;
+        p.filterHz = true; p.hz = 1500.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, -0.6f}, {0.08f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.03f, 1.0f}, {0.4f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.2f; p.vibratoDepth = 0.1f; p.vibratoDelay = 0.4f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Square;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.2f;
+        p.octaves = 1.6f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-nylon"; t.name = "Nylon guitar"; t.category = "lead";
+      t.volume = 0.624f; t.pan = -0.15f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.65f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Triangle;
+        p.level = 0.25f;
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {1.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-distgtr"; t.name = "Distortion guitar"; t.category = "lead";
+      t.volume = 0.408f; t.pan = 0.2f; t.reverb = 0.3f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.35f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Square;
+        p.fine = -8.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 4.0f;
+        p.octaves = 2.2f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.8f}, {0.3f, 0.0f}, {2.0f, -0.6f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {0.3f, 0.85f}, {3.0f, 0.6f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.5f; p.vibratoDepth = 0.08f; p.vibratoDelay = 0.6f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sawtooth;
+        p.coarse = 7.0f;
+        p.fine = 6.0f;
+        p.level = 0.35f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 3.0f;
+        p.octaves = 2.0f;
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {0.3f, 0.8f}, {3.0f, 0.5f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Square;
+        p.coarse = -12.0f;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 1.2f;
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {3.0f, 0.6f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-sitar"; t.name = "Sitar"; t.category = "lead";
+      t.volume = 0.282f; t.pan = 0.25f; t.reverb = 0.45f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = true; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.55f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.35f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 5.0f;
+        p.filterHz = true; p.hz = 2400.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {1.2f, -0.4f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.3f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {2.0f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.3f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {2.2f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Sine;
+        p.ratio = 3.01f;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.3f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {1.6f, 0.2f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 0.8f; p.vibratoDepth = 0.15f; p.vibratoDelay = 0.1f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-banjo"; t.name = "Banjo"; t.category = "lead";
+      t.volume = 0.744f; t.pan = -0.25f; t.reverb = 0.3f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.55f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Pulse;
+        p.duty = 0.1f;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 2.5f;
+        p.octaves = 2.6f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {0.4f, -1.2f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.6f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Click;
+        p.level = 0.25f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-koto"; t.name = "Koto"; t.category = "lead";
+      t.volume = 0.828f; t.pan = 0.15f; t.reverb = 0.5f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.6f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Triangle;
+        p.coarse = 12.0f;
+        p.level = 0.15f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pop;
+        p.level = 0.18f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-acbass"; t.name = "Upright bass"; t.category = "bass";
+      t.volume = 0.744f; t.pan = 0.0f; t.reverb = 0.2f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pluck;
+        p.level = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.55f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.006f, 1.0f}, {0.25f, 0.6f}, {1.6f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Triangle;
+        p.level = 0.3f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 1.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 1.2f}, {0.15f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.006f, 1.0f}, {1.2f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-violin"; t.name = "Solo violin"; t.category = "lead";
+      t.volume = 0.684f; t.pan = 0.2f; t.reverb = 0.5f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.6f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.8f;
+        p.octaves = 2.2f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.4f}, {0.12f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.09f, 1.0f}, {0.4f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.8f; p.vibratoDepth = 0.18f; p.vibratoDelay = 0.25f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 4.0f;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 3.0f;
+        p.filterHz = true; p.hz = 2900.0f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.1f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.8f; p.vibratoDepth = 0.18f; p.vibratoDelay = 0.25f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.12f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-cello"; t.name = "Cello"; t.category = "bass";
+      t.volume = 0.936f; t.pan = -0.25f; t.reverb = 0.5f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.6f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.6f;
+        p.octaves = 1.6f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.3f}, {0.15f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.12f, 1.0f}, {0.5f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.2f; p.vibratoDepth = 0.15f; p.vibratoDelay = 0.3f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 5.0f;
+        p.level = 0.3f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 2.5f;
+        p.filterHz = true; p.hz = 900.0f;
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.13f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.2f; p.vibratoDepth = 0.15f; p.vibratoDelay = 0.3f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.1f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-tremolo"; t.name = "Tremolo strings"; t.category = "pad";
+      t.volume = 0.624f; t.pan = 0.1f; t.reverb = 0.55f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.fine = -8.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.6f;
+        p.hasAmp = true; p.release = 0.4f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 11.0f; p.tremoloDepth = 0.7f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 8.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.6f;
+        p.hasAmp = true; p.release = 0.4f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 10.4f; p.tremoloDepth = 0.7f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-fastrings"; t.name = "String section"; t.category = "pad";
+      t.volume = 0.432f; t.pan = -0.1f; t.reverb = 0.5f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.fine = -10.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.8f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {0.2f, 1.4f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.35f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.06f, 1.0f}, {0.4f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.4f; p.vibratoDepth = 0.07f; p.vibratoDelay = 0.4f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 10.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.8f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {0.2f, 1.4f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.35f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.07f, 1.0f}, {0.4f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.1f; p.vibratoDepth = 0.07f; p.vibratoDelay = 0.4f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sawtooth;
+        p.coarse = -12.0f;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.8f;
+        p.octaves = 1.4f;
+        p.hasAmp = true; p.release = 0.35f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-trombone"; t.name = "Trombone"; t.category = "lead";
+      t.volume = 0.45f; t.pan = -0.15f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.6f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 2.2f;
+        p.octaves = 0.4f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.07f, 2.6f}, {0.4f, 1.9f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.4f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.2f; p.vibratoDepth = 0.08f; p.vibratoDelay = 0.45f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Square;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 0.8f;
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.05f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.2f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-tuba"; t.name = "Tuba"; t.category = "bass";
+      t.volume = 0.54f; t.pan = 0.0f; t.reverb = 0.35f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 0.2f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.8f}, {0.4f, 1.3f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.05f, 1.0f}, {0.5f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.5f;
+        p.hasAmp = true; p.release = 0.12f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.15f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-horn"; t.name = "French horn"; t.category = "lead";
+      t.volume = 0.468f; t.pan = 0.15f; t.reverb = 0.55f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.2f;
+        p.octaves = 0.2f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.12f, 1.6f}, {0.5f, 1.3f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.08f, 1.0f}, {0.5f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 4.8f; p.vibratoDepth = 0.05f; p.vibratoDelay = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Triangle;
+        p.level = 0.45f;
+        p.hasAmp = true; p.release = 0.25f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.07f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.12f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-synbrass"; t.name = "Synth brass"; t.category = "lead";
+      t.volume = 0.432f; t.pan = 0.0f; t.reverb = 0.3f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.fine = -10.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 3.2f;
+        p.octaves = 0.3f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.12f, 3.4f}, {0.6f, 2.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.02f, 1.0f}, {0.6f, 0.8f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 10.0f;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 3.2f;
+        p.octaves = 0.3f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.14f, 3.2f}, {0.6f, 2.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.02f, 1.0f}, {0.6f, 0.8f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Pulse;
+        p.duty = 0.25f;
+        p.coarse = -12.0f;
+        p.level = 0.2f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.2f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.02f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-oboe"; t.name = "Oboe"; t.category = "lead";
+      t.volume = 0.84f; t.pan = 0.2f; t.reverb = 0.45f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Pulse;
+        p.duty = 0.14f;
+        p.level = 0.8f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 2.5f;
+        p.filterHz = true; p.hz = 1300.0f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.3f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.4f; p.vibratoDepth = 0.08f; p.vibratoDelay = 0.35f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 2.0f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.4f; p.vibratoDepth = 0.08f; p.vibratoDelay = 0.35f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.15f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-clarinet"; t.name = "Clarinet"; t.category = "lead";
+      t.volume = 0.324f; t.pan = -0.2f; t.reverb = 0.45f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Square;
+        p.level = 0.55f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.4f;
+        p.octaves = 1.8f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, -0.5f}, {0.06f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.3f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 4.8f; p.vibratoDepth = 0.05f; p.vibratoDelay = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.3f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.03f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.18f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-bassoon"; t.name = "Bassoon"; t.category = "bass";
+      t.volume = 0.996f; t.pan = 0.1f; t.reverb = 0.45f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Pulse;
+        p.duty = 0.2f;
+        p.level = 0.9f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 2.2f;
+        p.filterHz = true; p.hz = 480.0f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.04f, 1.0f}, {0.3f, 0.9f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 4.6f; p.vibratoDepth = 0.05f; p.vibratoDelay = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.5f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.2f;
+        p.octaves = 1.4f;
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.05f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.15f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-panpipe"; t.name = "Pan pipes"; t.category = "lead";
+      t.volume = 0.6f; t.pan = -0.15f; t.reverb = 0.55f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Breath;
+        p.level = 0.5f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.6f;
+        p.hasAmp = true; p.release = 0.15f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.07f, 1.0f}, {0.3f, 0.8f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 4.4f; p.vibratoDepth = 0.06f; p.vibratoDelay = 0.5f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Noise;
+        p.level = 0.12f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 5.0f;
+        p.octaves = 1.0f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.02f, 1.0f}, {0.25f, 0.4f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-shakuhachi"; t.name = "Shakuhachi"; t.category = "lead";
+      t.volume = 0.624f; t.pan = 0.2f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.35f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 9.0f;
+        p.octaves = 0.0f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.03f, 1.0f}, {0.3f, 0.35f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.level = 0.55f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.15f, 1.0f}, {0.6f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.0f; p.vibratoDepth = 0.2f; p.vibratoDelay = 0.4f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Triangle;
+        p.coarse = 12.0f;
+        p.level = 0.1f;
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.2f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-bagpipe"; t.name = "Bagpipe"; t.category = "lead";
+      t.volume = 0.576f; t.pan = 0.0f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 4;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Pulse;
+        p.duty = 0.12f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 3.0f;
+        p.filterHz = true; p.hz = 1800.0f;
+        p.hasAmp = true; p.release = 0.06f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.03f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 5.0f;
+        p.level = 0.3f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 2.0f;
+        p.hasAmp = true; p.release = 0.06f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.03f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sawtooth;
+        p.coarse = -12.0f;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.2f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.1f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[3];
+        p.wave = Wave::Sawtooth;
+        p.coarse = -19.0f;
+        p.level = 0.2f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.2f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.1f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-sawlead"; t.name = "Saw lead"; t.category = "lead";
+      t.volume = 0.528f; t.pan = 0.0f; t.reverb = 0.3f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.fine = -7.0f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 2.5f;
+        p.octaves = 2.4f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {0.15f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.008f, 1.0f}, {0.3f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.8f; p.vibratoDepth = 0.12f; p.vibratoDelay = 0.3f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 7.0f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 2.5f;
+        p.octaves = 2.4f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 0.6f}, {0.15f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.008f, 1.0f}, {0.3f, 0.85f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.8f; p.vibratoDepth = 0.12f; p.vibratoDelay = 0.3f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Square;
+        p.coarse = -12.0f;
+        p.level = 0.18f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.008f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-vox"; t.name = "Synth voice \"Ooh\""; t.category = "pad";
+      t.volume = 0.744f; t.pan = 0.15f; t.reverb = 0.55f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.level = 0.7f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 5.0f;
+        p.filterHz = true; p.hz = 420.0f;
+        p.hasAmp = true; p.release = 0.4f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.15f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.4f; p.vibratoDepth = 0.1f; p.vibratoDelay = 0.25f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sawtooth;
+        p.fine = 8.0f;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 6.0f;
+        p.filterHz = true; p.hz = 820.0f;
+        p.hasAmp = true; p.release = 0.4f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.18f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 5.6f; p.vibratoDepth = 0.1f; p.vibratoDelay = 0.25f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.level = 0.25f;
+        p.hasAmp = true; p.release = 0.4f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.12f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-sweep"; t.name = "Sweep pad"; t.category = "pad";
+      t.volume = 0.408f; t.pan = -0.1f; t.reverb = 0.65f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sawtooth;
+        p.fine = -9.0f;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 6.0f;
+        p.octaves = 0.0f;
+        p.filterPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {2.0f, 3.0f}, {4.0f, 0.5f}, {6.0f, 2.5f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 1.2f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.5f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Pulse;
+        p.duty = 0.3f;
+        p.fine = 9.0f;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 5.0f;
+        p.octaves = 0.0f;
+        p.filterPoints = 3; { const Point e[] = {{0.0f, 0.4f}, {2.4f, 2.6f}, {4.6f, 0.4f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 1.2f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.6f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-woodblock"; t.name = "Woodblock"; t.category = "fx";
+      t.volume = 0.996f; t.pan = 0.2f; t.reverb = 0.35f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Click;
+        p.level = 0.6f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.ratio = 2.0f;
+        p.level = 0.5f;
+        p.hasAmp = true; p.release = 0.03f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.09f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.ratio = 5.1f;
+        p.level = 0.2f;
+        p.hasAmp = true; p.release = 0.02f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.03f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-taiko"; t.name = "Taiko drum"; t.category = "fx";
+      t.volume = 0.576f; t.pan = 0.0f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Timp;
+        p.level = 0.75f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Noise;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.8f;
+        p.octaves = 2.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 1.0f}, {0.1f, -1.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.12f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Sine;
+        p.coarse = -12.0f;
+        p.level = 0.5f;
+        p.hasAmp = true; p.release = 0.1f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.003f, 1.0f}, {0.6f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-syndrum"; t.name = "Synth drum"; t.category = "fx";
+      t.volume = 0.66f; t.pan = -0.15f; t.reverb = 0.4f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Pop;
+        p.level = 0.3f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Triangle;
+        p.level = 0.7f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 2.0f;
+        p.octaves = 2.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 1.5f}, {0.3f, -1.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.08f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.45f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 2.0f; p.vibratoDepth = 2.0f; p.vibratoDelay = 0.0f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Noise;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 1.0f;
+        p.octaves = 2.0f;
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.002f, 1.0f}, {0.08f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-cymbal"; t.name = "Orchestral cymbal"; t.category = "fx";
+      t.volume = 0.6f; t.pan = 0.3f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.6f;
+        p.hasFilter = true; p.filterType = FilterType::Highpass; p.resonance = 0.8f;
+        p.octaves = 2.5f;
+        p.hasAmp = true; p.release = 0.6f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.004f, 1.0f}, {0.4f, 0.6f}, {3.0f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Noise;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 4.0f;
+        p.octaves = 3.4f;
+        p.hasAmp = true; p.release = 0.8f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.3f, 0.2f}, {1.6f, 1.0f}, {3.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-seashore"; t.name = "Seashore"; t.category = "fx";
+      t.volume = 0.96f; t.pan = 0.0f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.7f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.7f;
+        p.octaves = 1.0f;
+        p.filterPoints = 5; { const Point e[] = {{0.0f, 0.0f}, {1.6f, 2.6f}, {3.4f, 0.4f}, {5.2f, 2.4f}, {7.0f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 1.5f; p.ampPoints = 5; { const Point e[] = {{0.0f, 0.0f}, {1.4f, 1.0f}, {3.4f, 0.35f}, {5.0f, 0.9f}, {7.0f, 0.3f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Noise;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Highpass; p.resonance = 0.7f;
+        p.octaves = 4.0f;
+        p.hasAmp = true; p.release = 1.0f; p.ampPoints = 5; { const Point e[] = {{0.0f, 0.0f}, {1.8f, 1.0f}, {2.6f, 0.1f}, {5.4f, 0.8f}, {6.2f, 0.1f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-wind"; t.name = "Wind"; t.category = "fx";
+      t.volume = 0.996f; t.pan = -0.2f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 1.0f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 2.5f;
+        p.octaves = 1.5f;
+        p.filterPoints = 5; { const Point e[] = {{0.0f, 0.0f}, {1.5f, 0.8f}, {3.0f, -0.4f}, {4.5f, 1.0f}, {6.0f, -0.6f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 1.5f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.6f, 1.0f}, {3.0f, 0.6f}, {4.5f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Noise;
+        p.level = 0.45f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 0.5f;
+        p.hasAmp = true; p.release = 1.5f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.8f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-helicopter"; t.name = "Helicopter"; t.category = "fx";
+      t.volume = 0.912f; t.pan = 0.0f; t.reverb = 0.35f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.7f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.5f;
+        p.octaves = 0.5f;
+        p.hasAmp = true; p.release = 0.8f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.8f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 13.0f; p.tremoloDepth = 1.0f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Square;
+        p.coarse = -24.0f;
+        p.level = 0.25f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.0f;
+        p.hasAmp = true; p.release = 0.8f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.8f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 13.0f; p.tremoloDepth = 1.0f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-gunshot"; t.name = "Gunshot"; t.category = "fx";
+      t.volume = 0.72f; t.pan = 0.0f; t.reverb = 0.55f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.9f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 0.7f;
+        p.octaves = 3.0f;
+        p.filterPoints = 2; { const Point e[] = {{0.0f, 1.0f}, {0.3f, -2.5f}}; std::copy(std::begin(e), std::end(e), p.filterEnvelope); }
+        p.hasAmp = true; p.release = 0.2f; p.ampPoints = 4; { const Point e[] = {{0.0f, 0.0f}, {0.001f, 1.0f}, {0.05f, 0.4f}, {0.6f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Attack;
+        p.attack = AttackKind::Drum;
+        p.level = 0.6f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-bird"; t.name = "Bird tweet"; t.category = "fx";
+      t.volume = 0.744f; t.pan = 0.35f; t.reverb = 0.5f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sine;
+        p.coarse = 24.0f;
+        p.level = 0.5f;
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 7; { const Point e[] = {{0.0f, 0.0f}, {0.01f, 1.0f}, {0.12f, 0.2f}, {0.16f, 1.0f}, {0.28f, 0.1f}, {0.32f, 0.9f}, {0.5f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 16.0f; p.vibratoDepth = 2.0f; p.vibratoDelay = 0.0f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.coarse = 31.0f;
+        p.level = 0.15f;
+        p.hasAmp = true; p.release = 0.05f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.01f, 1.0f}, {0.3f, 0.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.vibratoRate = 16.0f; p.vibratoDepth = 2.0f; p.vibratoDelay = 0.0f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-telephone"; t.name = "Telephone ring"; t.category = "fx";
+      t.volume = 0.312f; t.pan = -0.2f; t.reverb = 0.25f; t.ringGain = 2.0f;
+      t.ring[0] = true; t.ring[1] = false; t.partialCount = 3;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Sine;
+        p.coarse = 24.0f;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.04f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.005f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Sine;
+        p.coarse = 27.0f;
+        p.fine = 30.0f;
+        p.level = 1.0f;
+        p.hasAmp = true; p.release = 0.04f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.005f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 17.0f; p.tremoloDepth = 1.0f;
+      }
+      { Partial& p = t.partials[2];
+        p.wave = Wave::Pulse;
+        p.duty = 0.3f;
+        p.coarse = 24.0f;
+        p.level = 0.12f;
+        p.hasFilter = true; p.filterType = FilterType::Lowpass; p.resonance = 1.0f;
+        p.octaves = 1.0f;
+        p.hasAmp = true; p.release = 0.04f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.005f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 17.0f; p.tremoloDepth = 1.0f;
+      }
+    }
+    { Patch& t = list[n++]; t.id = "mt-applause"; t.name = "Applause"; t.category = "fx";
+      t.volume = 0.816f; t.pan = 0.0f; t.reverb = 0.6f; t.ringGain = 2.0f;
+      t.ring[0] = false; t.ring[1] = false; t.partialCount = 2;
+      { Partial& p = t.partials[0];
+        p.wave = Wave::Noise;
+        p.level = 0.6f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 1.2f;
+        p.filterHz = true; p.hz = 1800.0f;
+        p.hasAmp = true; p.release = 1.0f; p.ampPoints = 3; { const Point e[] = {{0.0f, 0.0f}, {0.4f, 1.0f}, {2.5f, 0.8f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 9.0f; p.tremoloDepth = 0.6f;
+      }
+      { Partial& p = t.partials[1];
+        p.wave = Wave::Noise;
+        p.level = 0.4f;
+        p.hasFilter = true; p.filterType = FilterType::Bandpass; p.resonance = 1.5f;
+        p.filterHz = true; p.hz = 3100.0f;
+        p.hasAmp = true; p.release = 1.0f; p.ampPoints = 2; { const Point e[] = {{0.0f, 0.0f}, {0.5f, 1.0f}}; std::copy(std::begin(e), std::end(e), p.amp); }
+        p.tremoloRate = 13.7f; p.tremoloDepth = 0.7f;
+      }
+    }
     return list;
   }();
   return table.data();
@@ -661,24 +1693,61 @@ inline const Patch* patches() {
 /** The drum kit: one generated drum per note. */
 inline const DrumPiece* drumKit() {
   static const DrumPiece kit[kDrumPieceCount] = {
+    {35, "Acoustic kick", 0.9f, 0.0f, 0.95f},
     {36, "Kick", 0.9f, 0.0f, 1.0f},
     {37, "Rim shot", 0.9f, 0.05f, 0.45f},
     {38, "Snare", 0.9f, 0.05f, 0.8f},
     {39, "Clap", 0.9f, -0.05f, 0.6f},
+    {40, "Electric snare", 0.9f, 0.05f, 0.75f},
+    {41, "Low floor tom", 0.9f, 0.35f, 0.7f},
     {42, "Closed hi-hat", 0.9f, -0.3f, 0.35f},
+    {43, "High floor tom", 0.9f, 0.3f, 0.7f},
+    {44, "Pedal hi-hat", 0.9f, -0.3f, 0.3f},
     {45, "Low tom", 0.9f, 0.3f, 0.7f},
     {46, "Open hi-hat", 0.9f, -0.3f, 0.4f},
+    {47, "Low-mid tom", 0.9f, 0.15f, 0.7f},
     {48, "Mid tom", 0.9f, 0.1f, 0.7f},
     {49, "Crash", 0.9f, 0.35f, 0.45f},
     {50, "High tom", 0.9f, -0.15f, 0.7f},
     {51, "Ride", 0.9f, -0.35f, 0.35f},
+    {52, "China cymbal", 0.9f, 0.4f, 0.4f},
+    {53, "Ride bell", 0.9f, -0.35f, 0.3f},
     {54, "Tambourine", 0.9f, 0.4f, 0.35f},
+    {55, "Splash", 0.9f, 0.3f, 0.4f},
     {56, "Cowbell", 0.9f, -0.2f, 0.35f},
+    {57, "Crash 2", 0.9f, -0.35f, 0.45f},
+    {58, "Vibraslap", 0.9f, 0.3f, 0.35f},
+    {59, "Ride 2", 0.9f, 0.35f, 0.35f},
+    {60, "High bongo", 0.9f, -0.3f, 0.55f},
+    {61, "Low bongo", 0.9f, -0.2f, 0.6f},
+    {62, "Muted conga", 0.9f, 0.3f, 0.55f},
     {63, "High conga", 0.9f, 0.3f, 0.6f},
     {64, "Low conga", 0.9f, 0.2f, 0.65f},
+    {65, "High timbale", 0.9f, -0.1f, 0.55f},
+    {66, "Low timbale", 0.9f, 0.0f, 0.6f},
+    {67, "High agogo", 0.9f, 0.25f, 0.35f},
+    {68, "Low agogo", 0.9f, 0.2f, 0.35f},
+    {69, "Cabasa", 0.9f, -0.35f, 0.3f},
+    {70, "Maracas", 0.9f, -0.4f, 0.3f},
+    {71, "Short whistle", 0.9f, 0.4f, 0.3f},
+    {72, "Long whistle", 0.9f, 0.4f, 0.3f},
+    {73, "Short guiro", 0.9f, -0.25f, 0.35f},
+    {74, "Long guiro", 0.9f, -0.25f, 0.35f},
+    {75, "Claves", 0.9f, 0.25f, 0.4f},
+    {76, "High woodblock", 0.9f, 0.3f, 0.45f},
+    {77, "Low woodblock", 0.9f, 0.2f, 0.45f},
+    {78, "Mute cuica", 0.9f, -0.2f, 0.4f},
+    {79, "Open cuica", 0.9f, -0.2f, 0.4f},
+    {80, "Mute triangle", 0.9f, 0.35f, 0.3f},
+    {81, "Open triangle", 0.9f, 0.35f, 0.3f},
   };
   return kit;
 }
+
+/** The timbre (index) each General MIDI program 0-127 plays. */
+constexpr int kGmProgram[128] = {5, 5, 5, 28, 27, 27, 11, 12, 4, 4, 4, 13, 29, 30, 31, 39, 10, 10, 10, 32, 33, 33, 34, 33, 35, 20, 20, 20, 20, 36, 36, 14, 40, 40, 2, 9, 8, 8, 2, 2, 41, 41, 42, 42, 43, 17, 7, 16, 44, 1, 44, 1, 6, 56, 56, 25, 21, 45, 46, 21, 47, 0, 48, 48, 22, 22, 22, 22, 49, 49, 51, 50, 23, 23, 23, 52, 52, 53, 24, 23, 26, 55, 24, 24, 36, 56, 55, 55, 3, 18, 18, 6, 19, 19, 56, 57, 14, 18, 19, 3, 4, 57, 19, 57, 37, 38, 38, 39, 14, 54, 41, 49, 4, 58, 15, 58, 59, 60, 60, 61, 20, 63, 62, 66, 67, 64, 68, 65};
+/** The timbre (index) each MT-32 preset tone 0-127 plays (MT-32 mode). */
+constexpr int kMt32Program[128] = {5, 5, 5, 27, 27, 27, 27, 28, 10, 10, 10, 10, 32, 32, 32, 33, 11, 11, 11, 12, 12, 12, 4, 4, 48, 48, 0, 48, 2, 2, 2, 2, 3, 52, 6, 19, 18, 19, 4, 56, 4, 14, 49, 52, 55, 24, 4, 26, 44, 1, 1, 17, 41, 41, 42, 42, 42, 7, 7, 35, 20, 20, 36, 37, 40, 40, 2, 2, 8, 8, 9, 9, 23, 23, 23, 23, 23, 52, 22, 22, 22, 22, 50, 50, 49, 49, 51, 34, 21, 21, 45, 45, 47, 47, 46, 0, 0, 13, 13, 14, 31, 4, 31, 30, 29, 39, 33, 53, 24, 24, 52, 53, 16, 60, 60, 60, 60, 59, 58, 61, 58, 4, 25, 67, 66, 12, 14, 66};
 
 /** A synth with every timbre and the kit. */
 inline Synth makeSynth(double rate) { return Synth(patches(), kPatchCount, drumKit(), kDrumPieceCount, kKitReverb, rate); }

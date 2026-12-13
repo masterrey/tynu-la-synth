@@ -2,20 +2,15 @@
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 //
 // Plays Standard MIDI Files (General MIDI) on MTynu64: one LaSynth per channel, channel 10 on the drum kit, each GM
-// program mapped to the nearest MTynu64 timbre (the same table as tools/render-midi.cpp).
+// program mapped to the nearest MTynu64 timbre (data/programs.json, the same maps as tools/render-midi.cpp). MT-32 mode
+// reads program changes as the Roland MT-32's own 128 preset tones, for the music of old PC games.
+import { GM_PROGRAMS, MT32_PROGRAMS } from "./programs.js";
 import { LaSynth } from "./synth.js";
-/** The MTynu64 timbre (or "drums-mt") for a General MIDI program, 0-127. */
-export function gmTimbre(program) {
-    const byFamily = ["mt-piano", "mt-vibes", "mt-organ", "mt-guitar", "mt-bass", "mt-strings", "mt-strings", "mt-brass",
-        "mt-sax", "mt-flute", "mt-lead", "mt-warmpad", "mt-fantasia", "mt-kalimba", "mt-timpani", "mt-orchhit"];
-    return GM_EXACT[program] ?? byFamily[(program >> 3) & 15];
-}
-const GM_EXACT = {
-    6: "mt-harpsi", 7: "mt-clav", 8: "mt-bell", 9: "mt-bell", 10: "mt-bell", 11: "mt-vibes", 12: "mt-vibes", 13: "mt-kalimba", 14: "mt-bell",
-    20: "mt-calliope", 35: "mt-fretless", 36: "mt-slap", 37: "mt-slap", 45: "mt-pizz", 46: "mt-harp", 47: "mt-timpani",
-    52: "mt-choir", 53: "mt-choir", 54: "mt-choir", 55: "mt-orchhit", 56: "mt-trumpet", 78: "mt-calliope", 98: "mt-glass",
-    108: "mt-kalimba", 112: "mt-bell", 114: "mt-steel",
-};
+export { GM_PROGRAMS, MT32_PROGRAMS };
+/** The MTynu64 timbre for a General MIDI program, 0-127. */
+export function gmTimbre(program) { return GM_PROGRAMS[program & 127]; }
+/** The MTynu64 timbre for an MT-32 preset tone, 0-127. */
+export function mt32Timbre(program) { return MT32_PROGRAMS[program & 127]; }
 /** Reads a Standard MIDI File (format 0, 1 or 2; ticks per quarter note). Times are in seconds. */
 export function parseMidi(input) {
     const d = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -28,7 +23,7 @@ export function parseMidi(input) {
     if (division & 0x8000)
         throw new Error("MIDI files timed in SMPTE frames are not supported.");
     const raw = [];
-    let title = "", order = 0, at = 8 + be(4, 4), offset = 0;
+    let title = "", order = 0, at = 8 + be(4, 4), offset = 0, mt32 = false;
     for (let track = 0; track < trackCount && at + 8 <= d.length; track++) {
         const end = Math.min(d.length, at + 8 + be(at + 4, 4));
         let p = at + 8, tick = offset, running = 0;
@@ -55,11 +50,13 @@ export function parseMidi(input) {
                     p += length;
                     continue;
                 }
-                if (status === 0xf0 || status === 0xf7) {
+                if (status === 0xf0 || status === 0xf7) { // (p += vlq() would add to the old p)
                     const length = vlq();
+                    if (status === 0xf0 && length >= 3 && d[p] === 0x41 && d[p + 2] === 0x16)
+                        mt32 = true;
                     p += length;
                     continue;
-                } // (p += vlq() would add to the old p)
+                }
                 if (status < 0x80) {
                     p++;
                     continue;
@@ -91,7 +88,7 @@ export function parseMidi(input) {
             used.add(channel);
         events.push({ time: seconds, channel, type, a: e.a, b: e.b });
     }
-    return { title, duration: seconds, events, channels: [...used].sort((x, y) => x - y) };
+    return { title, duration: seconds, events, channels: [...used].sort((x, y) => x - y), mt32 };
 }
 /** Plays a MidiSong live, scheduling a little ahead on the audio clock. */
 export class MidiPlayer {
@@ -102,6 +99,9 @@ export class MidiPlayer {
     onNote;
     /** Called when the song ends by itself. */
     onEnd;
+    /** How program changes are read (see ProgramMode); takes effect at the next play(). */
+    mode = "auto";
+    #mt32 = false;
     #channels = new Map();
     #song;
     #index = 0;
@@ -119,15 +119,26 @@ export class MidiPlayer {
     /** Seconds into the song. */
     get position() { return this.#song ? Math.min(this.#song.duration, Math.max(0, this.context.currentTime - this.#start)) : 0; }
     get song() { return this.#song; }
+    /** True while the song plays in MT-32 mode. */
+    get mt32() { return this.#mt32; }
+    /** The timbre a program plays in the current mode. */
+    timbreFor(program) { return this.#mt32 ? mt32Timbre(program) : gmTimbre(program); }
     /** The timbre each channel is playing now. */
     timbres() { const map = new Map(); for (const [n, c] of this.#channels)
-        map.set(n, n === 9 ? "drums-mt" : gmTimbre(c.program)); return map; }
+        map.set(n, n === 9 ? "drums-mt" : this.timbreFor(c.program)); return map; }
     /** Starts the song from a time in seconds. Program and controller changes before that time are applied first. */
     async play(song, from = 0) {
         this.stop();
         await this.context.resume();
         this.#song = song;
         this.#from = from;
+        this.#mt32 = this.mode === "mt32" || (this.mode === "auto" && song.mt32);
+        // A new song (or mode) starts every channel back on program 0.
+        for (const [n, c] of this.#channels) {
+            c.program = 0;
+            if (n !== 9)
+                c.synth.select(this.timbreFor(0));
+        }
         this.#start = this.context.currentTime + 0.12 - from;
         this.#index = 0;
         for (; this.#index < song.events.length && song.events[this.#index].time < from; this.#index++) {
@@ -156,7 +167,7 @@ export class MidiPlayer {
             synth.output.disconnect();
             synth.output.connect(panner);
             panner.connect(this.output);
-            synth.select(n === 9 ? "drums-mt" : gmTimbre(0));
+            synth.select(n === 9 ? "drums-mt" : this.timbreFor(0));
             c = { synth, panner, volume: 100 / 127, expression: 1, pedal: false, held: new Set(), sustained: new Set(), program: 0, bendRange: 2, rpn: -1 };
             this.#gain(c, this.context.currentTime);
             this.#channels.set(n, c);
@@ -190,7 +201,7 @@ export class MidiPlayer {
                 c.held.add(e.a);
                 c.synth.noteOn(e.a, e.b / 127, at);
                 if (this.onNote) {
-                    const timbre = e.channel === 9 ? "drums-mt" : gmTimbre(c.program);
+                    const timbre = e.channel === 9 ? "drums-mt" : this.timbreFor(c.program);
                     setTimeout(() => this.onNote?.(e.channel, timbre), delay);
                 }
                 break;
@@ -204,7 +215,7 @@ export class MidiPlayer {
             case "program":
                 if (e.channel !== 9) {
                     c.program = e.a;
-                    c.synth.select(gmTimbre(e.a));
+                    c.synth.select(this.timbreFor(e.a));
                 }
                 break;
             case "bend": {

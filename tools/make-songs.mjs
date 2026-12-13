@@ -3,6 +3,8 @@
 //
 // Writes the example songs as General MIDI files in demo/songs/, plus demo/songs/index.json for the web demo:
 //   node tools/make-songs.mjs
+// One song ("Castle Gate") is written for an MT-32 instead: MT-32 program numbers, and the SysEx a game sent to the
+// module's display, which is how players recognize such files (web demo: Auto mode).
 // The originals are free to use like the rest of the repository. The classics are arrangements of public-domain
 // works (the composers died long ago); the arrangements here are original and under the same license.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -46,6 +48,12 @@ class Song {
     const text = (type, value) => [0xff, type, ...vlq(Buffer.byteLength(value)), ...Buffer.from(value)];
     const timed = events => { events.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const out = []; let last = 0; for (const [tick, , bytes] of events) { out.push(...vlq(tick - last), ...bytes); last = tick; } return out; };
     const conductor = [[0, 0, text(0x03, this.meta.title)], [0, 0, [0xff, 0x58, 4, this.meter, 2, 24, 8]]];
+    if (this.meta.mt32) {
+      // Roland DT1 to the MT-32 display (address 20 00 00): up to 20 characters, then the Roland checksum.
+      const body = [0x20, 0, 0, ...Buffer.from(this.meta.title.slice(0, 20).padEnd(20), "ascii")];
+      const sum = (128 - body.reduce((a, b) => a + b, 0) % 128) % 128, data = [0x41, 0x10, 0x16, 0x12, ...body, sum, 0xf7];
+      conductor.push([0, 0, [0xf0, ...vlq(data.length), ...data]]);
+    }
     for (const [beat, bpm] of this.tempos) conductor.push([Math.round(beat * ppq), 1, [0xff, 0x51, 3, ...[16, 8, 0].map(s => (Math.round(60e6 / bpm) >>> s) & 255)]]);
     const tracks = [chunk("MTrk", [...timed(conductor), 0, 0xff, 0x2f, 0])];
     for (const [channel, { program, name, volume = 100, pan = 64 }] of Object.entries(this.channels)) {
@@ -72,6 +80,29 @@ const songs = [];
 songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "original", note: "Strings, bells, brass, choir, timpani and drums.", seconds: 52, path: "demo/amber-road.mid" });
 
 // ======================================================================= Originals
+{ // Castle Gate: a fanfare written for the MT-32 (its program numbers), as an old adventure game would ship it.
+  const s = new Song("castle-gate-mt32.mid", { title: "Castle Gate", by: "Tynu", kind: "original · MT-32", mt32: true, note: "Written for an MT-32: trumpets, horns, strings, harp, tuba and timpani. Auto mode reads its programs as MT-32 tones." },
+    { bpm: 96, channels: { 1: { program: 88, name: "Trumpet 1" }, 2: { program: 92, name: "Fr Horn 1", volume: 92 }, 3: { program: 48, name: "Str Sect 1", volume: 86 }, 4: { program: 57, name: "Harp 1", volume: 84 },
+      5: { program: 94, name: "Tuba", volume: 100 }, 6: { program: 112, name: "Timpani", volume: 100 }, 7: { program: 72, name: "Flute 1", volume: 90 }, 9: { program: 0, name: "Rhythm", volume: 80 } } });
+  const CH = ["Dm", "Bb", "C", "A", "Dm", "Gm", "A", "Dm"];
+  const FANFARE = "D5:.75 D5:.25 D5:.5 F5 A5:1.5 F5:.5 | Bb5:1 A5:.5 G5 F5:1 D5 | E5:.75 E5:.25 E5:.5 G5 C6:1.5 Bb5:.5 | A5:3 r:1 | D5:.75 D5:.25 D5:.5 F5 A5:1 D6 | D6:1 C6:.5 Bb5 A5:1 G5 | E5:1 A5:.5 G5 F5:1 E5 | D5:3 r:1";
+  const HYMN = "A4:2 Bb4:1 C5 | D5:2 Bb4 | C5:2 A4:1 G4 | A4:4 | F4:2 G4:1 A4 | Bb4:2 G4 | E4:2 A4 | D4:4";
+  const march = (beat, full) => CH.forEach((c, i) => {
+    const t0 = beat + i * 4, r = rootOf(c, 38), [a, b, d] = chord(c, 55);
+    s.note(t0, 5, r, 1.8, 104); s.note(t0 + 2, 5, r + 7 > 50 ? r - 5 : r + 7, 1.8, 96);
+    s.note(t0, 6, rootOf(c, 45) > 52 ? rootOf(c, 45) - 12 : rootOf(c, 45), 0.5, 112); if (full) for (const k of [2.5, 3, 3.5]) s.note(t0 + k, 6, rootOf(c, 45), 0.25, k === 2.5 ? 90 : 100);
+    for (const p of [a, b, d]) s.note(t0, 3, p, 3.9, 74);
+    [a, b, d, a + 12, d, b].forEach((p, k) => s.note(t0 + k * 0.66, 4, p, 0.6, 62));
+    s.note(t0, 9, 38, 0.2, 90); s.note(t0 + 0.75, 9, 38, 0.1, 62); s.note(t0 + 1, 9, 38, 0.2, 84); s.note(t0 + 2, 9, 38, 0.2, 90); s.note(t0 + 3, 9, 38, 0.2, 84); s.note(t0 + 3.5, 9, 38, 0.1, 66);
+  });
+  for (const k of [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75]) s.note(k, 6, 38, 0.2, 60 + k * 30); s.note(2, 6, 38, 1.5, 116); s.note(2, 9, 49, 1, 100);
+  s.line(2, 1, "A4:.5 A4 A4 D5:2.5", { velocity: 108 }); s.line(2, 2, "F4:.5 F4 F4 A4:2.5", { velocity: 96 });
+  march(6, true); s.line(6, 1, FANFARE, { velocity: 110, legato: 0.85 }); s.line(6, 2, FANFARE, { velocity: 84, legato: 0.85, transpose: -5 });
+  march(38, false); s.line(38, 7, HYMN, { velocity: 96 }); s.line(38, 2, HYMN, { velocity: 72, transpose: -12 });
+  march(70, true); s.line(70, 1, FANFARE, { velocity: 114, legato: 0.85 }); s.line(70, 7, FANFARE, { velocity: 80, legato: 0.85, transpose: 12 }); s.line(70, 2, FANFARE, { velocity: 88, legato: 0.85, transpose: -5 });
+  for (const p of chord("D", 50)) { s.note(102, 3, p, 4, 90); s.note(102, 2, p + 12, 4, 92); } s.note(102, 1, 74, 4, 116); s.note(102, 5, 38, 4, 110); s.note(102, 6, 38, 3, 116); s.note(102, 9, 49, 2, 110);
+  songs.push(s.write());
+}
 { // Lantern Town: a village waltz.
   const s = new Song("lantern-town.mid", { title: "Lantern Town", by: "Tynu", kind: "original", note: "A village waltz: kalimba, harp, flute and pizzicato." },
     { bpm: 112, meter: 3, channels: { 0: { program: 108, name: "Kalimba" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 45, name: "Pizzicato", volume: 96 }, 3: { program: 73, name: "Flute" }, 9: { program: 0, name: "Drums", volume: 70 } } });
@@ -91,7 +122,7 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
 }
 { // Crystal Caves: a slow dungeon.
   const s = new Song("crystal-caves.mid", { title: "Crystal Caves", by: "Tynu", kind: "original", note: "A slow dungeon: glass pad, bells, fretless bass and timpani." },
-    { bpm: 72, channels: { 0: { program: 98, name: "Glass", volume: 92 }, 1: { program: 14, name: "Bells", volume: 78 }, 2: { program: 35, name: "Fretless", volume: 104 }, 3: { program: 108, name: "Kalimba" }, 5: { program: 47, name: "Timpani", volume: 90 } } });
+    { bpm: 72, channels: { 0: { program: 98, name: "Glass", volume: 92 }, 1: { program: 8, name: "Bells", volume: 78 }, 2: { program: 35, name: "Fretless", volume: 104 }, 3: { program: 108, name: "Kalimba" }, 5: { program: 47, name: "Timpani", volume: 90 } } });
   const CH = ["Am", "F", "C", "G", "Am", "F", "E", "E"];
   const A = "E5:2 C5:2 | A4:3 r:1 | G4:2 C5:1 E5:1 | D5:4 | E5:2 F5:1 E5:1 | C5:2 A4:2 | B4:2 G#4:2 | B4:4";
   const B = "A5:2 G5:1 E5:1 | F5:2 C5:2 | E5:1 D5:1 C5:1 G4:1 | D5:4 | C5:2 B4:1 A4:1 | A4:1 C5:1 F5:2 | E5:2 G#4:1 B4:1 | A4:4";
@@ -189,7 +220,7 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
 }
 { // Pachelbel: Canon in D (c. 1680-1706), over its ground bass.
   const s = new Song("pachelbel-canon.mid", { title: "Canon in D", by: "Johann Pachelbel (c. 1700)", kind: "public domain", note: "Strings, harpsichord, harp and flute over the ground bass." },
-    { bpm: 66, channels: { 0: { program: 48, name: "Strings", volume: 78 }, 1: { program: 35, name: "Bass", volume: 96 }, 2: { program: 6, name: "Harpsichord", volume: 82 }, 3: { program: 40, name: "Violin" }, 4: { program: 73, name: "Flute" }, 5: { program: 46, name: "Harp", volume: 80 } } });
+    { bpm: 66, channels: { 0: { program: 49, name: "Strings", volume: 78 }, 1: { program: 35, name: "Bass", volume: 96 }, 2: { program: 6, name: "Harpsichord", volume: 82 }, 3: { program: 40, name: "Violin" }, 4: { program: 73, name: "Flute" }, 5: { program: 46, name: "Harp", volume: 80 } } });
   const CH = ["D", "A", "Bm", "F#m", "G", "D", "G", "A"], BASS = "D3:2 A2 B2 F#2 G2 D2 G2 A2";
   const V1 = "F#5:2 E5 D5 C#5 B4 A4 B4 C#5", V2 = "D5:2 C#5 B4 A4 G4 F#4 G4 E4", V3 = "D5:1 F#5 A5 G5 | F#5 D5 F#5 E5 | D5 B4 D5 A4 | G4 B4 A4 G4";
   for (let cycle = 0; cycle < 6; cycle++) {
@@ -211,7 +242,7 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
 }
 { // Beethoven: "Ode to Joy" from Symphony No. 9 (1824).
   const s = new Song("beethoven-ode-to-joy.mid", { title: "Ode to Joy", by: "Ludwig van Beethoven (1824)", kind: "public domain", note: "The theme twice: flute, then brass and choir with timpani." },
-    { bpm: 108, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 48, name: "Strings", volume: 82 }, 2: { program: 45, name: "Pizzicato", volume: 100 }, 3: { program: 61, name: "Brass" }, 4: { program: 52, name: "Choir", volume: 80 }, 5: { program: 47, name: "Timpani", volume: 92 } } });
+    { bpm: 108, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 49, name: "Strings", volume: 82 }, 2: { program: 45, name: "Pizzicato", volume: 100 }, 3: { program: 61, name: "Brass" }, 4: { program: 52, name: "Choir", volume: 80 }, 5: { program: 47, name: "Timpani", volume: 92 } } });
   const A1 = "F#4:1 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | F#4:1.5 E4:.5 E4:2", A2 = "F#4:1 F#4 G4 A4 | A4 G4 F#4 E4 | D4 D4 E4 F#4 | E4:1.5 D4:.5 D4:2";
   const B = "E4:1 E4 F#4 D4 | E4 F#4:.5 G4 F#4:1 D4 | E4 F#4:.5 G4 F#4:1 E4 | D4:1 E4 A3:2";
   const H1 = [["D", 4], ["A", 4], ["D", 4], ["A", 4]], H2 = [["D", 4], ["A", 4], ["D", 4], ["A", 2], ["D", 2]], HB = [["A", 4], ["A", 2], ["D", 2], ["A", 2], ["D", 2], ["D", 2], ["A", 2]];
@@ -259,7 +290,7 @@ songs.push({ file: "amber-road.mid", title: "Amber Road", by: "Tynu", kind: "ori
 }
 { // Greensleeves: English traditional (16th century).
   const s = new Song("greensleeves.mid", { title: "Greensleeves", by: "English traditional (16th c.)", kind: "public domain", note: "Flute over harp, strings and fretless bass; celesta joins the second time." },
-    { bpm: 100, meter: 3, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 48, name: "Strings", volume: 70 }, 3: { program: 35, name: "Bass", volume: 96 }, 4: { program: 8, name: "Celesta", volume: 72 } } });
+    { bpm: 100, meter: 3, channels: { 0: { program: 73, name: "Flute" }, 1: { program: 46, name: "Harp", volume: 84 }, 2: { program: 49, name: "Strings", volume: 70 }, 3: { program: 35, name: "Bass", volume: 96 }, 4: { program: 8, name: "Celesta", volume: 72 } } });
   const VERSE = "C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3";
   const CHORUS = "G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:2 r:1";
   const HV = ["Am", "C", "G", "Em", "Am", "E", "E", "E", "Am", "C", "G", "Em", "Am", "E", "Am", "Am"], HC = ["C", "G", "G", "Em", "Am", "E", "E", "E", "C", "G", "G", "Em", "Am", "E", "Am", "Am"];

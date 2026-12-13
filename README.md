@@ -10,22 +10,24 @@ The same engine runs in three places, and they sound the same:
 | **C++** | [`core/`](core/) · one header, C++17, no dependencies | your own synth, tracker, game engine or emulator front-end |
 | **Plugin** | [`plugin/`](plugin/) · VST3 and CLAP ([DPF](https://github.com/DISTRHO/DPF)) | any DAW: Reaper, Bitwig, FL Studio, Ableton Live, Cubase… |
 
-It ships with **27 timbres and a 15-piece drum kit**, in [`data/patches.json`](data/patches.json):
-- **Leads:** brass, guitar, trumpet, sax, flute, calliope and square lead.
-- **Pads:** strings, fantasia, choir, warm pad and glass.
-- **Basses:** synth bass, slap and fretless.
-- **Keys and mallets:** bell, piano, harp, organ, harpsichord, clavinet, vibraphone, kalimba, steel drum, timpani and pizzicato.
-- **Effects:** orchestra hit.
+It ships with **69 timbres and a 47-piece drum kit** (the whole General MIDI drum map, notes 35 to 81), in [`data/patches.json`](data/patches.json). Every General MIDI and MT-32 instrument family has a timbre:
+- **Keys and mallets:** piano, electric piano, honky-tonk, harpsichord, clavinet, organ, pipe organ, accordion, bell/celesta, tubular bell, vibraphone, marimba, xylophone, kalimba, steel drum, harp, timpani and pizzicato.
+- **Leads:** brass, synth brass, trumpet, trombone, French horn, sax, flute, pan pipes, shakuhachi, oboe, clarinet, calliope, harmonica, bagpipe, clean, nylon and distortion guitar, sitar, banjo, koto, solo violin, square lead and saw lead.
+- **Pads:** slow strings, string section, tremolo strings, fantasia, "aah" choir, "ooh" voice, warm pad, glass and sweep.
+- **Basses:** synth bass, slap, fretless, upright bass, cello, tuba and bassoon.
+- **Effects:** orchestra hit, woodblock, taiko, synth drum, orchestral cymbal, seashore, wind, helicopter, gunshot, bird, telephone and applause.
+
+**MT-32 mode.** Music written for a Roland MT-32 numbers its instruments its own way. In MT-32 mode each program change picks the MTynu64 timbre nearest that MT-32 preset tone. The maps are in [`data/programs.json`](data/programs.json): `gm` for General MIDI and `mt32` for the 128 MT-32 preset tones. The web player, `render-midi` and the plugin can all use it. Auto-detection turns it on when a file sends MT-32 SysEx. Custom tones that a game uploads by SysEx are not reproduced.
 
 MTynu64 is the "LA" sound family of the [Tynu](https://tynuengine.com) game engine. It is released here so musicians and developers can use it anywhere.
 
 **Listen:** [`demo/amber-road.wav`](demo/amber-road.wav). It is "Amber Road", an original 50-second piece rendered by the C++ core from [`demo/amber-road.mid`](demo/amber-road.mid).
 
-**Songs:** the [live demo](https://masterrey.github.io/tynu-la-synth/) plays 11 General MIDI files, all in [`demo/songs/`](demo/songs/):
-- **Originals** (free to use like the rest of the repository): Amber Road, Lantern Town (a village waltz), Crystal Caves (a dungeon), Harbor Dawn (calypso), Neon Chase (action) and Rainy Library (a jazz ballad).
+**Songs:** the [live demo](https://masterrey.github.io/tynu-la-synth/) plays 12 MIDI files, all in [`demo/songs/`](demo/songs/):
+- **Originals** (free to use like the rest of the repository): Amber Road, Castle Gate (a fanfare written for an MT-32, with MT-32 program numbers and display SysEx), Lantern Town (a village waltz), Crystal Caves (a dungeon), Harbor Dawn (calypso), Neon Chase (action) and Rainy Library (a jazz ballad).
 - **Public-domain classics, in original arrangements:** Bach's Prelude in C (BWV 846), Pachelbel's Canon in D, Beethoven's Ode to Joy, Grieg's In the Hall of the Mountain King and Greensleeves.
 
-The demo also plays **your own MIDI files**: open one, drop it on the page, paste a link, or link to the page with `?midi=<url>`. The file is read in the browser and never uploaded. A link only works if its site allows cross-origin requests.
+The demo also plays **your own MIDI files**: open one, drop it on the page, paste a link, or link to the page with `?midi=<url>` (add `&mode=mt32` or `&mode=gm` to force the program map; the page's "Programs" menu does the same). The file is read in the browser and never uploaded. A link only works if its site allows cross-origin requests.
 
 They are made by [`tools/make-songs.mjs`](tools/make-songs.mjs), which has a small note notation (`"F#4:1.5 E4:.5"`) for writing more.
 
@@ -50,17 +52,20 @@ To play a MIDI file:
 import { MidiPlayer, parseMidi } from "./web/dist/midi.js";
 const player = new MidiPlayer(bank, new AudioContext());
 const song = parseMidi(await (await fetch("demo/songs/greensleeves.mid")).arrayBuffer());
+player.mode = "auto";                      // "gm", "mt32", or "auto": MT-32 when the file sends MT-32 SysEx
 await player.play(song);                   // player.play(song, 30) starts 30 s in; player.stop()
 ```
 
-`parseMidi` reads format 0, 1 and 2 files with tempo changes. `MidiPlayer` gives each channel its own `LaSynth`, maps General MIDI programs with `gmTimbre()`, and plays channel 10 on the kit. It also handles volume, expression, pan, sustain, pitch bend and its range (RPN 0), and all-notes-off. The patch format and its validator are in [`web/src/la.ts`](web/src/la.ts) (`validateLaPatch`).
+`parseMidi` reads format 0, 1 and 2 files with tempo changes. `MidiPlayer` gives each channel its own `LaSynth`, maps programs with `gmTimbre()` or `mt32Timbre()` (`player.mt32` tells which; `song.mt32` is true when the file sends MT-32 SysEx), and plays channel 10 on the kit. It also handles volume, expression, pan, sustain, pitch bend and its range (RPN 0), and all-notes-off. The patch format and its validator are in [`web/src/la.ts`](web/src/la.ts) (`validateLaPatch`).
 
 ### In C++
 
 ```cpp
 #include "core/patches.hpp"
 auto synth = mtynu64::makeSynth(48000);
-synth.setProgram(0);                 // 0..26, or mtynu64::kDrumProgram
+synth.setProgram(0);                 // 0..kPatchCount-1, or mtynu64::kDrumProgram
+synth.setProgram(mtynu64::kGmProgram[40]);   // the timbre of General MIDI program 40 (violin)
+synth.setProgram(mtynu64::kMt32Program[88]); // the timbre of MT-32 preset tone 88 (trumpet)
 synth.noteOn(60, 100);               // MIDI velocity
 synth.render(left, right, frames);   // float buffers
 synth.noteOff(60);
@@ -76,14 +81,15 @@ It has 32 voices and is not thread-safe: call it from your audio thread.
 [`tools/render-midi.cpp`](tools/render-midi.cpp) renders any Standard MIDI File to WAV:
 - Each channel's General MIDI program picks the closest MTynu64 timbre.
 - Channel 10 plays the drum kit.
+- `--mt32` reads program changes as MT-32 preset tones, and `--gm` as General MIDI. Without either, MT-32 mode turns on when the file sends MT-32 SysEx.
 
 ```
-build\render-midi.exe song.mid song.wav [--gain 0.7] [--program N]
+build\render-midi.exe song.mid song.wav [--gain 0.7] [--program N] [--mt32 | --gm]
 ```
 
 ### As a VST3 / CLAP instrument
 
-![The plugin window: display, the 28 programs by family, knobs, the LA output stage switch and a keyboard](docs/plugin.png)
+![The plugin window: display, the 70 programs by family, knobs, the LA output stage switch, the MIDI program switch and a keyboard](docs/plugin.png)
 
 **Download** the Windows build (VST3 and CLAP, 64-bit) from [Releases](https://github.com/masterrey/tynu-la-synth/releases), or build it with Visual Studio 2022 or later:
 
@@ -95,13 +101,19 @@ scripts\build-windows.cmd
 
 Copy `build\vst3\Tynu LA Synth.vst3` to `C:\Program Files\Common Files\VST3`, or `build\clap\Tynu LA Synth.clap` to `C:\Program Files\Common Files\CLAP`.
 
-**Programs:** the 27 timbres plus the drum kit. MIDI channel 10 always plays the kit, so a General MIDI file plays as written.
+**Programs:** the 69 timbres plus the drum kit. MIDI channel 10 always plays the kit, so a General MIDI file plays as written. The kit stays on program 28 (index 27), as in version 1.x, and the newer timbres come after it, so saved projects keep their sounds.
+
+**MIDI program changes** follow the "MIDI programs" switch:
+- **Plugin #**: the program number, as in version 1.x.
+- **GM**: the General MIDI program.
+- **MT-32**: the MT-32 preset tone.
 
 **The window:**
 - The display shows the program and what you are changing; hovering a button previews its name.
 - Click a timbre button, or use the mouse wheel over the grid, to change the program. The colours are the families.
 - Drag a knob up or down (Shift for fine steps), use the wheel, or Ctrl+click it to reset.
 - Click the keyboard to play; lower on a key is louder.
+- The "MIDI program changes" switch chooses Plugin #, GM or MT-32.
 - It follows the screen's scale factor (tested at 100% and 140%).
 
 **Parameters:**
@@ -111,6 +123,7 @@ Copy `build\vst3\Tynu LA Synth.vst3` to `C:\Program Files\Common Files\VST3`, or
 - Reverb time
 - LA output stage (on/off)
 - Bend range
+- MIDI programs (plugin number, General MIDI or MT-32)
 
 The build script also checks both plugins:
 - `tests/vst3-factory.cpp` loads the VST3 and lists its class.
@@ -124,19 +137,20 @@ DPF also builds LV2 and supports macOS and Linux. So far only the Windows build 
 ## How it sounds the same everywhere
 
 - **Attacks and drums** are generated by the same code in TypeScript and C++, with the same seeded random generator. They are bit-identical: `tests/check-attacks.mjs` checks every one.
-- **Voices.** The C++ core follows the Web Audio formulas (BiquadFilterNode, automation ramps, wave normalization, equal-power panning). [`tests/compare.html`](tests/compare.html) renders every timbre in the browser and compares it with the C++ output. The loudness difference is under 0.05 dB on average for all 28 programs.
+- **Voices.** The C++ core follows the Web Audio formulas (BiquadFilterNode, automation ramps, wave normalization, equal-power panning). [`tests/compare.html`](tests/compare.html) renders every timbre in the browser and compares it with the C++ output. The loudness difference is under 0.05 dB on average for all 70 programs.
 - **Output stage.** The "machine" output stage is the same in both: two gentle lowpasses at 13.5 kHz and soft saturation stepped to 11 bits.
 - **Reverb.** The one intended difference: the browser uses convolution with a decaying-noise impulse, and C++ uses a Freeverb-style network.
 
 ## Patch format
 
 A timbre is up to 4 partials heard in two pairs (1+2 and 3+4). Each pair is summed (`mix`) or ring-modulated (`ring`). Each partial is one of:
+- white `noise` with no pitch (seeded and looped, the same on every host), coloured by its filter, which follows the note: wind, sea, breath; it takes `filter`, `amp` and `tremolo`;
 - an oscillator (`square`, `pulse`, `triangle`, `sawtooth`, `sine`), with:
   - `ratio`, `coarse` and `fine` tuning;
   - its own `filter` (lowpass, highpass or bandpass), with a cutoff in octaves above the note or in Hz, and an envelope;
   - an amplitude envelope (`amp`: points `[seconds, level]` and a `release`);
   - `vibrato` and `tremolo`;
-- a generated `attack`: `hammer`, `breath`, `mallet`, `pop`, `click`, `timp`, `hit`, `pluck` or `drum`.
+- a generated `attack`: `hammer`, `breath`, `mallet`, `pop`, `click`, `timp`, `hit`, `pluck` or `drum` (the kit piece of the note).
 
 To change or add timbres:
 1. Edit `data/patches.json`.

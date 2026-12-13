@@ -3,7 +3,7 @@
 //
 // Opens the plugin window the way a CLAP host does, clicks it like a user and checks that the parameters follow:
 //   clap-gui "build\clap\Tynu LA Synth.clap" [screenshot.bmp]
-// Steps: click the "Fantasia" timbre, drag the Volume knob up, click the LA output stage switch. Each step must change
+// Steps: click a timbre, drag the Volume knob up, click the LA output stage switch, pick MT-32 program changes. Each step must change
 // the parameter the plugin reports. The screenshot is taken of the window on screen (OpenGL), after the clicks.
 #define NOMINMAX
 #define _CRT_SECURE_NO_WARNINGS
@@ -85,24 +85,26 @@ int main(int argc, char** argv) {
   SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); SetForegroundWindow(window); pump(600);
   child = GetWindow(window, GW_CHILD); if (!child) { std::printf("FAIL no child window\n"); return 1; }
 
-  { RECT r; GetClientRect(child, &r); scale = double(r.right) / 820; std::printf("window %ldx%ld (scale %.2f)\n", r.right, r.bottom, scale); }
+  { RECT r; GetClientRect(child, &r); scale = double(r.right) / 980; std::printf("window %ldx%ld (scale %.2f)\n", r.right, r.bottom, scale); }
 
   int failures = 0;
   auto check = [&](const char* what, bool ok) { std::printf("%s %s\n", ok ? "ok  " : "FAIL", what); failures += !ok; };
-  // Timbre grid: 7 per row from (14,104), 108x32 cells with 6 px gaps, in family order keys, lead, pad, bass, fx, drums.
+  // Timbre grid: 10 per row from (14,104), 89.8x30 cells with 6 px gaps, in family order keys, lead, pad, bass, fx, drums.
   const double before = value(0);
-  click(14 + 2 * 114 + 50, 104 + 2 * 38 + 16);
+  click(14 + 2 * 96 + 45, 104 + 2 * 36 + 15);
   check("clicking a timbre button changes the Timbre parameter", value(0) != before);
   const double volume = value(1);
-  mouse(WM_MOUSEMOVE, 60, 322); mouse(WM_LBUTTONDOWN, 60, 322, MK_LBUTTON); mouse(WM_MOUSEMOVE, 60, 292, MK_LBUTTON); mouse(WM_LBUTTONUP, 60, 292);
+  mouse(WM_MOUSEMOVE, 60, 412); mouse(WM_LBUTTONDOWN, 60, 412, MK_LBUTTON); mouse(WM_MOUSEMOVE, 60, 382, MK_LBUTTON); mouse(WM_LBUTTONUP, 60, 382);
   check("dragging the Volume knob up raises the volume", value(1) > volume + 1);
   const double stage = value(4);
-  click(472, 322);
+  click(472, 412);
   check("clicking the switch toggles the LA output stage", value(4) != stage);
-  click(472, 322);
-  mouse(WM_MOUSEMOVE, 14 + 3 * 114 + 50, 104 + 16);  // hover a timbre so the display shows its name
+  click(472, 412);
+  click(560 + 2 * 70 + 35, 412);
+  check("clicking MT-32 reads program changes as MT-32 tones", value(6) == 2);
+  mouse(WM_MOUSEMOVE, 14 + 3 * 96 + 45, 104 + 15);  // hover a timbre so the display shows its name
   pump(400);
-  std::printf("timbre %.0f, volume %.1f dB, stage %.0f\n", value(0), value(1), value(4));
+  std::printf("timbre %.0f, volume %.1f dB, stage %.0f, MIDI programs %.0f\n", value(0), value(1), value(4), value(6));
   if (argc > 2) { screenshot(window, argv[2]); std::printf("screenshot: %s\n", argv[2]); }
   gui->destroy(plugin); DestroyWindow(window); plugin->stop_processing(plugin); plugin->deactivate(plugin); plugin->destroy(plugin); entry->deinit(); FreeLibrary(module);
   std::printf(failures ? "%d checks failed\n" : "the window works\n", failures); return failures ? 1 : 0;

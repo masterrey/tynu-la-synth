@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url), bpm = 96, ppq = 480;
 // channel: [General MIDI program, MTynu64 timbre, name]
-const CHANNELS = { 0: [48, "mt-strings", "Strings"], 1: [33, "mt-bass", "Bass"], 2: [14, "mt-bell", "Bells"], 3: [61, "mt-brass", "Brass"], 4: [52, "mt-choir", "Choir"], 5: [47, "mt-timpani", "Timpani"], 6: [55, "mt-orchhit", "Hit"], 9: [0, "drums-mt", "Drums"] };
+const CHANNELS = { 0: [49, "mt-strings", "Strings"], 1: [38, "mt-bass", "Bass"], 2: [8, "mt-bell", "Bells"], 3: [61, "mt-brass", "Brass"], 4: [52, "mt-choir", "Choir"], 5: [47, "mt-timpani", "Timpani"], 6: [55, "mt-orchhit", "Hit"], 9: [0, "drums-mt", "Drums"] };
 const notes = []; // [beat, channel, midi, beats, velocity]
 const add = (beat, channel, midi, length, velocity = 96) => notes.push([beat, channel, midi, length, velocity]);
 

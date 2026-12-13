@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
-import { LA_CHARACTER, laCharacterCurve, laRelease, renderLaAttack } from "./la.js";
+import { LA_CHARACTER, laCharacterCurve, laNoise, laRelease, renderLaAttack } from "./la.js";
 /**
  * MTynu64 on Web Audio: the same voice the Tynu engine plays in games (packages/audio/src/retro.ts), driven by
  * note-on and note-off instead of a sequencer. Every voice goes through the machine's output stage (two lowpasses and
@@ -14,6 +14,7 @@ export class LaSynth {
     #reverb;
     #convolver;
     #attacks = new Map();
+    #noise;
     #pulses = new Map();
     #voices = [];
     #sustain = false;
@@ -145,22 +146,34 @@ export class LaSynth {
                 ends = Math.max(ends, at + source.buffer.duration + 0.05);
             }
             else {
-                const oscillator = c.createOscillator(), f = f0 * (partial.ratio ?? 1) * 2 ** (((partial.coarse ?? 0) * 100 + (partial.fine ?? 0)) / 1200);
-                if (partial.wave === "pulse")
-                    oscillator.setPeriodicWave(this.#pulse(partial.duty ?? 0.5));
-                else
-                    oscillator.type = partial.wave;
-                oscillator.frequency.value = f;
-                oscillator.detune.value = this.#bend;
-                detunes.push(oscillator.detune);
-                if (partial.vibrato && partial.vibrato.rate > 0 && partial.vibrato.depth > 0) {
+                const f = f0 * (partial.ratio ?? 1) * 2 ** (((partial.coarse ?? 0) * 100 + (partial.fine ?? 0)) / 1200);
+                let oscillator, tone;
+                // A noise partial has no pitch: looped seeded noise, coloured only by its filter (which follows the note).
+                if (partial.wave === "noise") {
+                    const noise = c.createBufferSource();
+                    noise.buffer = this.#noiseBuffer();
+                    noise.loop = true;
+                    oscillator = noise;
+                }
+                else {
+                    tone = c.createOscillator();
+                    oscillator = tone;
+                    if (partial.wave === "pulse")
+                        tone.setPeriodicWave(this.#pulse(partial.duty ?? 0.5));
+                    else
+                        tone.type = partial.wave;
+                    tone.frequency.value = f;
+                    tone.detune.value = this.#bend;
+                    detunes.push(tone.detune);
+                }
+                if (tone && partial.vibrato && partial.vibrato.rate > 0 && partial.vibrato.depth > 0) {
                     const lfo = c.createOscillator(), depth = c.createGain(), delay = partial.vibrato.delay ?? 0;
                     lfo.frequency.value = partial.vibrato.rate;
                     depth.gain.setValueAtTime(0, at);
                     depth.gain.setValueAtTime(0, at + delay);
                     depth.gain.linearRampToValueAtTime(f * (2 ** (partial.vibrato.depth / 12) - 1), at + delay + 0.4);
                     lfo.connect(depth);
-                    depth.connect(oscillator.frequency);
+                    depth.connect(tone.frequency);
                     nodes.push(depth);
                     lfo.start(at);
                     sources.push(lfo);
@@ -265,6 +278,15 @@ export class LaSynth {
             stop: () => { envelope.gain.cancelScheduledValues(c.currentTime); envelope.gain.setTargetAtTime(0, c.currentTime, 0.005); setTimeout(cleanup, 50); voice.held = false; }
         };
         return voice;
+    }
+    #noiseBuffer() {
+        const c = this.context;
+        if (!this.#noise) {
+            const data = laNoise(c.sampleRate);
+            this.#noise = c.createBuffer(1, data.length, c.sampleRate);
+            this.#noise.getChannelData(0).set(data);
+        }
+        return this.#noise;
     }
     #attack(kind, midi) {
         const c = this.context, key = `${kind}:${midi}`;

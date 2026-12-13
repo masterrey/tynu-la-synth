@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
-export const LA_WAVES = ["square", "pulse", "triangle", "sawtooth", "sine", "attack"];
+export const LA_WAVES = ["square", "pulse", "triangle", "sawtooth", "sine", "noise", "attack"];
 export const LA_ATTACKS = ["hammer", "breath", "mallet", "pop", "click", "timp", "hit", "pluck", "drum"];
 export const LA_LIMITS = { partials: 4, points: 8, time: { min: 0, max: 10 }, level: { min: 0, max: 1 }, duty: { min: 0.05, max: 0.95 }, ratio: { min: 0.25, max: 16 }, coarse: { min: -48, max: 48 }, fine: { min: -100, max: 100 }, octaves: { min: -8, max: 8 }, hz: { min: 20, max: 20000 }, resonance: { min: 0.1, max: 30 }, release: { min: 0, max: 5 }, vibratoRate: { min: 0, max: 20 }, vibratoDepth: { min: 0, max: 2 }, vibratoDelay: { min: 0, max: 5 }, tremoloRate: { min: 0, max: 20 }, tremoloDepth: { min: 0, max: 1 }, ringGain: { min: 0, max: 8 } };
-/** Notes of the LA drum kit (attack "drum"), in the usual drum-map layout. */
-export const LA_DRUM_NOTES = [36, 37, 38, 39, 42, 45, 46, 48, 49, 50, 51, 54, 56, 63, 64];
+/** Notes of the LA drum kit (attack "drum"): the whole General MIDI drum map, 35 to 81. */
+export const LA_DRUM_NOTES = Array.from({ length: 47 }, (_, i) => 35 + i);
 /**
  * The machine's output stage, put after every song that plays LA voices: two gentle lowpasses (the old DAC filter)
  * and a soft saturation stepped to an 11-bit converter. It is part of the MTynu64 sound the user approved by ear.
@@ -42,6 +42,7 @@ export function validateLaPatch(value, label = "la") {
         check(LA_WAVES.includes(p.wave), `${field}.wave must be ${LA_WAVES.join("|")}`);
         check(p.wave === "attack" ? LA_ATTACKS.includes(p.attack) : p.attack === undefined, `${field}.attack is required for wave attack (${LA_ATTACKS.join("|")}) and only for it`);
         check(p.duty === undefined || p.wave === "pulse" && inRange(p.duty, L.duty), `${field}.duty is only for wave pulse, from ${L.duty.min} to ${L.duty.max}`);
+        check(p.wave !== "noise" || p.ratio === undefined && p.coarse === undefined && p.fine === undefined && p.vibrato === undefined, `${field}: a noise partial has no pitch (no ratio, coarse, fine or vibrato); its filter follows the note`);
         check(p.ratio === undefined || inRange(p.ratio, L.ratio), `${field}.ratio must be from ${L.ratio.min} to ${L.ratio.max}`);
         check(p.coarse === undefined || Number.isInteger(p.coarse) && inRange(p.coarse, L.coarse), `${field}.coarse must be an integer from ${L.coarse.min} to ${L.coarse.max}`);
         check(p.fine === undefined || inRange(p.fine, L.fine), `${field}.fine must be from ${L.fine.min} to ${L.fine.max} cents`);
@@ -109,7 +110,10 @@ function resonate(out, rate, source, frequency, r) { const w = 2 * Math.PI * Mat
     out[i] = y;
 } }
 const ATTACK_SECONDS = { hammer: 0.3, breath: 0.14, mallet: 0.6, pop: 0.08, click: 0.03, timp: 2, hit: 0.4, pluck: 1.6 };
-const DRUM_SECONDS = { 36: 0.5, 37: 0.08, 38: 0.35, 39: 0.3, 42: 0.09, 45: 0.5, 46: 0.6, 48: 0.45, 49: 2.2, 50: 0.4, 51: 1.4, 54: 0.35, 56: 0.3, 63: 0.35, 64: 0.4 };
+const DRUM_SECONDS = { 35: 0.5, 36: 0.5, 37: 0.08, 38: 0.35, 39: 0.3, 40: 0.3, 41: 0.55, 42: 0.09, 43: 0.5, 44: 0.08, 45: 0.5, 46: 0.6, 47: 0.45, 48: 0.45, 49: 2.2, 50: 0.4, 51: 1.4, 52: 1.8, 53: 1.2, 54: 0.35, 55: 1, 56: 0.3, 57: 2.2, 58: 0.6, 59: 1.4, 60: 0.2, 61: 0.25, 62: 0.15, 63: 0.35, 64: 0.4, 65: 0.4, 66: 0.45, 67: 0.5, 68: 0.5, 69: 0.15, 70: 0.12, 71: 0.15, 72: 0.5, 73: 0.15, 74: 0.4, 75: 0.1, 76: 0.12, 77: 0.12, 78: 0.2, 79: 0.4, 80: 0.25, 81: 1.6 };
+/** White noise for "noise" partials: two seconds at `rate`, looped; the same on every host (seeded). */
+export function laNoise(rate) { const r = random(0x0153), d = new Float32Array(Math.max(1, Math.floor(rate * 2))); for (let i = 0; i < d.length; i++)
+    d[i] = r() * 2 - 1; return d; }
 /** The drum kit piece a note plays: its own, or the nearest one. */
 export const laDrumNote = (midi) => LA_DRUM_NOTES.reduce((best, note) => Math.abs(note - midi) < Math.abs(best - midi) ? note : best, LA_DRUM_NOTES[0]);
 /**
@@ -199,7 +203,7 @@ export function renderLaAttack(kind, midi, rate) {
     }
     return normalize(d);
 }
-/** One piece of the LA drum kit (a note of LA_DRUM_NOTES), generated: kick, rim, snare, clap, hi-hats, toms, cymbals, tambourine, cowbell, congas. */
+/** One piece of the LA drum kit (a note of LA_DRUM_NOTES), generated: kicks, rim, snares, clap, hi-hats, toms, cymbals, and the Latin and orchestral percussion of the drum map. */
 export function renderLaDrum(note, rate) {
     const d = new Float32Array(Math.floor(rate * (DRUM_SECONDS[note] ?? 0.3))), r = random(note * 7);
     const metal = (t) => { let s = 0; for (const f of [317, 421, 567, 723, 889, 1117])
@@ -240,8 +244,63 @@ export function renderLaDrum(note, rate) {
         }
         else if (note === 49)
             s = highpass(metal(t * 1.13) * 0.5 + (r() * 2 - 1) * 0.7) * Math.exp(-t / 0.7) * Math.min(1, t / 0.002);
+        // The rest of the General MIDI drum map (35-81).
+        else if (note === 35) {
+            phase += 2 * Math.PI * (40 + 85 * Math.exp(-t / 0.04)) / rate;
+            s = Math.tanh(1.4 * Math.sin(phase) * Math.exp(-t / 0.3)) + (r() * 2 - 1) * Math.exp(-t / 0.0012) * 0.3;
+        }
+        else if (note === 40)
+            s = Math.sin(2 * Math.PI * 225 * t) * Math.exp(-t / 0.035) * 0.5 + highpass(r() * 2 - 1) * Math.exp(-t / 0.06) * 1.1;
+        else if (note === 44)
+            s = highpass(metal(t) * 0.5 + (r() * 2 - 1) * 0.4) * Math.exp(-t / 0.012) * Math.min(1, t / 0.004);
+        else if (note === 52)
+            s = highpass(metal(t * 0.87) * 0.8 + (r() * 2 - 1) * 0.5) * Math.exp(-t / 0.45) * Math.min(1, t / 0.002);
+        else if (note === 53)
+            s = (Math.sin(2 * Math.PI * 1240 * t) + 0.5 * Math.sin(2 * Math.PI * 1860 * t) + 0.3 * Math.sin(2 * Math.PI * 3110 * t)) * Math.exp(-t / 0.35) * 0.5 + highpass(metal(t * 1.7)) * Math.exp(-t / 0.05) * 0.2;
+        else if (note === 55)
+            s = highpass(metal(t * 1.41) * 0.5 + (r() * 2 - 1) * 0.6) * Math.exp(-t / 0.25) * Math.min(1, t / 0.001);
+        else if (note === 57)
+            s = highpass(metal(t * 0.97) * 0.5 + (r() * 2 - 1) * 0.7) * Math.exp(-t / 0.85) * Math.min(1, t / 0.002);
+        else if (note === 59)
+            s = highpass(metal(t * 1.52) * 0.7 + (r() * 2 - 1) * 0.25) * Math.exp(-t / 0.6) * 0.7 + Math.sin(2 * Math.PI * 2700 * t) * Math.exp(-t / 0.35) * 0.15;
+        else if (note === 58)
+            s = highpass(r() * 2 - 1) * Math.exp(-t / 0.3) * (0.55 + 0.45 * Math.sin(2 * Math.PI * 31 * t)) + metal(t * 3.1) * Math.exp(-t / 0.2) * 0.1;
+        else if (note === 60 || note === 61 || note === 62) {
+            phase += 2 * Math.PI * ({ 60: 470, 61: 350, 62: 330 }[note]) * (1 + 0.12 * Math.exp(-t / 0.008)) / rate;
+            s = Math.sin(phase) * Math.exp(-t / ({ 60: 0.06, 61: 0.08, 62: 0.035 }[note])) + (r() * 2 - 1) * Math.exp(-t / 0.003) * 0.35;
+        }
+        else if (note === 65 || note === 66) {
+            const f = note === 65 ? 420 : 300;
+            s = (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(2 * Math.PI * f * 2.41 * t)) * Math.exp(-t / 0.16) + highpass(r() * 2 - 1) * Math.exp(-t / 0.02) * 0.5;
+        }
+        else if (note === 67 || note === 68) {
+            const f = note === 67 ? 910 : 680;
+            s = (Math.sin(2 * Math.PI * f * t) + 0.4 * Math.sin(2 * Math.PI * f * 2.65 * t)) * Math.exp(-t / 0.17);
+        }
+        else if (note === 69)
+            s = highpass(r() * 2 - 1) * Math.min(1, t / 0.012) * Math.exp(-t / 0.04) * 0.8;
+        else if (note === 70)
+            s = highpass(r() * 2 - 1) * Math.min(1, t / 0.004) * Math.exp(-t / 0.025) * 0.8;
+        else if (note === 71 || note === 72)
+            s = Math.sin(2 * Math.PI * 2350 * t + 0.9 * Math.sin(2 * Math.PI * 55 * t)) * Math.min(1, t / 0.01) * (note === 71 ? Math.exp(-t / 0.05) : Math.min(1, Math.max(0, (0.45 - t) / 0.05)));
+        else if (note === 73 || note === 74) {
+            const scrape = (t * (note === 73 ? 95 : 60)) % 1 < 0.35 ? 1 : 0.15;
+            s = highpass(r() * 2 - 1) * scrape * Math.min(1, Math.max(0, ((note === 73 ? 0.13 : 0.38) - t) / 0.03)) * 0.8;
+        }
+        else if (note === 75)
+            s = Math.sin(2 * Math.PI * 2500 * t) * Math.exp(-t / 0.02);
+        else if (note === 76 || note === 77) {
+            const f = note === 76 ? 1300 : 900;
+            s = (Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * f * 2.8 * t)) * Math.exp(-t / 0.025) + (r() * 2 - 1) * Math.exp(-t / 0.002) * 0.3;
+        }
+        else if (note === 78 || note === 79) {
+            phase += 2 * Math.PI * (note === 78 ? 700 - 300 * Math.min(1, t / 0.15) : 320 + 300 * Math.min(1, t / 0.3)) / rate;
+            s = Math.sin(phase) * Math.min(1, t / 0.01) * Math.exp(-t / (note === 78 ? 0.07 : 0.15)) + (r() * 2 - 1) * Math.exp(-t / 0.01) * 0.1;
+        }
+        else if (note === 80 || note === 81)
+            s = (Math.sin(2 * Math.PI * 4410 * t) + 0.5 * Math.sin(2 * Math.PI * 5590 * t) + 0.3 * Math.sin(2 * Math.PI * 7120 * t)) * Math.exp(-t / (note === 80 ? 0.04 : 0.5)) * Math.min(1, t / 0.0005);
         else {
-            phase += 2 * Math.PI * ({ 45: 98, 48: 128, 50: 160 }[note] ?? 120) * (1 + 0.5 * Math.exp(-t / 0.04)) / rate;
+            phase += 2 * Math.PI * ({ 41: 82, 43: 90, 45: 98, 47: 113, 48: 128, 50: 160 }[note] ?? 120) * (1 + 0.5 * Math.exp(-t / 0.04)) / rate;
             s = Math.sin(phase) * Math.exp(-t / 0.22) + (r() * 2 - 1) * Math.exp(-t / 0.01) * 0.25;
         }
         d[i] = s;

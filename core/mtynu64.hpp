@@ -28,7 +28,7 @@ constexpr double kPi = 3.14159265358979323846;
 
 // ------------------------------------------------------------------------------------------------ patch format
 
-enum class Wave : uint8_t { Square, Pulse, Triangle, Sawtooth, Sine, Attack };
+enum class Wave : uint8_t { Square, Pulse, Triangle, Sawtooth, Sine, Attack, Noise };
 enum class AttackKind : uint8_t { None, Hammer, Breath, Mallet, Pop, Click, Timp, Hit, Pluck, Drum };
 enum class FilterType : uint8_t { Lowpass, Highpass, Bandpass };
 struct Point { float t, v; };
@@ -70,12 +70,15 @@ struct Random {
 };
 inline double hz(double midi) { return 440.0 * std::pow(2.0, (midi - 69.0) / 12.0); }
 
-constexpr int kDrumNotes[15] = {36, 37, 38, 39, 42, 45, 46, 48, 49, 50, 51, 54, 56, 63, 64};
+/** The kit covers the whole General MIDI drum map: notes 35 to 81. */
+constexpr int kFirstDrum = 35, kLastDrum = 81;
 /** The kit piece a note plays: its own, or the nearest one. */
-inline int drumNote(int midi) {
-  int best = kDrumNotes[0];
-  for (int note : kDrumNotes) if (std::abs(note - midi) < std::abs(best - midi)) best = note;
-  return best;
+inline int drumNote(int midi) { return std::clamp(midi, kFirstDrum, kLastDrum); }
+/** White noise for Noise partials: two seconds at `rate`, looped (laNoise in web/src/la.ts). */
+inline std::vector<float> renderNoise(double rate) {
+  Random r{0x0153u}; std::vector<float> d(std::max<size_t>(1, size_t(std::floor(rate * 2))));
+  for (auto& v : d) v = float(r() * 2 - 1);
+  return d;
 }
 
 namespace detail {
@@ -92,9 +95,9 @@ inline std::vector<float> normalize(std::vector<float> d) {
 inline double square(double x) { return std::sin(x) > 0 ? 1.0 : -1.0; }
 }  // namespace detail
 
-/** One piece of the drum kit (a note of kDrumNotes), rendered at `rate`. */
+/** One piece of the drum kit (a note from kFirstDrum to kLastDrum), rendered at `rate`. */
 inline std::vector<float> renderDrum(int note, double rate) {
-  static const std::map<int, double> seconds = {{36, 0.5}, {37, 0.08}, {38, 0.35}, {39, 0.3}, {42, 0.09}, {45, 0.5}, {46, 0.6}, {48, 0.45}, {49, 2.2}, {50, 0.4}, {51, 1.4}, {54, 0.35}, {56, 0.3}, {63, 0.35}, {64, 0.4}};
+  static const std::map<int, double> seconds = {{35, 0.5}, {36, 0.5}, {37, 0.08}, {38, 0.35}, {39, 0.3}, {40, 0.3}, {41, 0.55}, {42, 0.09}, {43, 0.5}, {44, 0.08}, {45, 0.5}, {46, 0.6}, {47, 0.45}, {48, 0.45}, {49, 2.2}, {50, 0.4}, {51, 1.4}, {52, 1.8}, {53, 1.2}, {54, 0.35}, {55, 1}, {56, 0.3}, {57, 2.2}, {58, 0.6}, {59, 1.4}, {60, 0.2}, {61, 0.25}, {62, 0.15}, {63, 0.35}, {64, 0.4}, {65, 0.4}, {66, 0.45}, {67, 0.5}, {68, 0.5}, {69, 0.15}, {70, 0.12}, {71, 0.15}, {72, 0.5}, {73, 0.15}, {74, 0.4}, {75, 0.1}, {76, 0.12}, {77, 0.12}, {78, 0.2}, {79, 0.4}, {80, 0.25}, {81, 1.6}};
   const auto found = seconds.find(note);
   std::vector<float> d(size_t(std::floor(rate * (found == seconds.end() ? 0.3 : found->second))));
   Random r{uint32_t(note * 7)};
@@ -114,7 +117,31 @@ inline std::vector<float> renderDrum(int note, double rate) {
     else if (note == 56) { s = (detail::square(2 * kPi * 562 * t) + detail::square(2 * kPi * 845 * t)) * 0.5 * std::exp(-t / 0.08); }
     else if (note == 63 || note == 64) { phase += 2 * kPi * (note == 63 ? 330 : 220) * (1 + 0.15 * std::exp(-t / 0.01)) / rate; s = std::sin(phase) * std::exp(-t / (note == 63 ? 0.09 : 0.13)) + (r() * 2 - 1) * std::exp(-t / 0.004) * 0.3; }
     else if (note == 49) { const double m = metal(t * 1.13) * 0.5; s = highpass(m + (r() * 2 - 1) * 0.7) * std::exp(-t / 0.7) * std::min(1.0, t / 0.002); }
-    else { const double f = note == 45 ? 98 : note == 48 ? 128 : note == 50 ? 160 : 120; phase += 2 * kPi * f * (1 + 0.5 * std::exp(-t / 0.04)) / rate; s = std::sin(phase) * std::exp(-t / 0.22) + (r() * 2 - 1) * std::exp(-t / 0.01) * 0.25; }
+    // The rest of the General MIDI drum map (35-81).
+    else if (note == 35) { phase += 2 * kPi * (40 + 85 * std::exp(-t / 0.04)) / rate; s = std::tanh(1.4 * std::sin(phase) * std::exp(-t / 0.3)) + (r() * 2 - 1) * std::exp(-t / 0.0012) * 0.3; }
+    else if (note == 40) { const double a = std::sin(2 * kPi * 225 * t) * std::exp(-t / 0.035) * 0.5; s = a + highpass(r() * 2 - 1) * std::exp(-t / 0.06) * 1.1; }
+    else if (note == 44) { const double m = metal(t) * 0.5; s = highpass(m + (r() * 2 - 1) * 0.4) * std::exp(-t / 0.012) * std::min(1.0, t / 0.004); }
+    else if (note == 52) { const double m = metal(t * 0.87) * 0.8; s = highpass(m + (r() * 2 - 1) * 0.5) * std::exp(-t / 0.45) * std::min(1.0, t / 0.002); }
+    else if (note == 53) { const double a = (std::sin(2 * kPi * 1240 * t) + 0.5 * std::sin(2 * kPi * 1860 * t) + 0.3 * std::sin(2 * kPi * 3110 * t)) * std::exp(-t / 0.35) * 0.5; s = a + highpass(metal(t * 1.7)) * std::exp(-t / 0.05) * 0.2; }
+    else if (note == 55) { const double m = metal(t * 1.41) * 0.5; s = highpass(m + (r() * 2 - 1) * 0.6) * std::exp(-t / 0.25) * std::min(1.0, t / 0.001); }
+    else if (note == 57) { const double m = metal(t * 0.97) * 0.5; s = highpass(m + (r() * 2 - 1) * 0.7) * std::exp(-t / 0.85) * std::min(1.0, t / 0.002); }
+    else if (note == 59) { const double m = metal(t * 1.52) * 0.7; s = highpass(m + (r() * 2 - 1) * 0.25) * std::exp(-t / 0.6) * 0.7 + std::sin(2 * kPi * 2700 * t) * std::exp(-t / 0.35) * 0.15; }
+    else if (note == 58) { const double h = highpass(r() * 2 - 1); s = h * std::exp(-t / 0.3) * (0.55 + 0.45 * std::sin(2 * kPi * 31 * t)) + metal(t * 3.1) * std::exp(-t / 0.2) * 0.1; }
+    else if (note >= 60 && note <= 62) {
+      const double f = note == 60 ? 470 : note == 61 ? 350 : 330, decay = note == 60 ? 0.06 : note == 61 ? 0.08 : 0.035;
+      phase += 2 * kPi * f * (1 + 0.12 * std::exp(-t / 0.008)) / rate; s = std::sin(phase) * std::exp(-t / decay) + (r() * 2 - 1) * std::exp(-t / 0.003) * 0.35;
+    }
+    else if (note == 65 || note == 66) { const double f = note == 65 ? 420 : 300, a = (std::sin(2 * kPi * f * t) + 0.3 * std::sin(2 * kPi * f * 2.41 * t)) * std::exp(-t / 0.16); s = a + highpass(r() * 2 - 1) * std::exp(-t / 0.02) * 0.5; }
+    else if (note == 67 || note == 68) { const double f = note == 67 ? 910 : 680; s = (std::sin(2 * kPi * f * t) + 0.4 * std::sin(2 * kPi * f * 2.65 * t)) * std::exp(-t / 0.17); }
+    else if (note == 69) s = highpass(r() * 2 - 1) * std::min(1.0, t / 0.012) * std::exp(-t / 0.04) * 0.8;
+    else if (note == 70) s = highpass(r() * 2 - 1) * std::min(1.0, t / 0.004) * std::exp(-t / 0.025) * 0.8;
+    else if (note == 71 || note == 72) s = std::sin(2 * kPi * 2350 * t + 0.9 * std::sin(2 * kPi * 55 * t)) * std::min(1.0, t / 0.01) * (note == 71 ? std::exp(-t / 0.05) : std::min(1.0, std::max(0.0, (0.45 - t) / 0.05)));
+    else if (note == 73 || note == 74) { const double scrape = std::fmod(t * (note == 73 ? 95 : 60), 1.0) < 0.35 ? 1 : 0.15; s = highpass(r() * 2 - 1) * scrape * std::min(1.0, std::max(0.0, ((note == 73 ? 0.13 : 0.38) - t) / 0.03)) * 0.8; }
+    else if (note == 75) s = std::sin(2 * kPi * 2500 * t) * std::exp(-t / 0.02);
+    else if (note == 76 || note == 77) { const double f = note == 76 ? 1300 : 900; s = (std::sin(2 * kPi * f * t) + 0.25 * std::sin(2 * kPi * f * 2.8 * t)) * std::exp(-t / 0.025) + (r() * 2 - 1) * std::exp(-t / 0.002) * 0.3; }
+    else if (note == 78 || note == 79) { phase += 2 * kPi * (note == 78 ? 700 - 300 * std::min(1.0, t / 0.15) : 320 + 300 * std::min(1.0, t / 0.3)) / rate; s = std::sin(phase) * std::min(1.0, t / 0.01) * std::exp(-t / (note == 78 ? 0.07 : 0.15)) + (r() * 2 - 1) * std::exp(-t / 0.01) * 0.1; }
+    else if (note == 80 || note == 81) s = (std::sin(2 * kPi * 4410 * t) + 0.5 * std::sin(2 * kPi * 5590 * t) + 0.3 * std::sin(2 * kPi * 7120 * t)) * std::exp(-t / (note == 80 ? 0.04 : 0.5)) * std::min(1.0, t / 0.0005);
+    else { const double f = note == 41 ? 82 : note == 43 ? 90 : note == 45 ? 98 : note == 47 ? 113 : note == 48 ? 128 : note == 50 ? 160 : 120; phase += 2 * kPi * f * (1 + 0.5 * std::exp(-t / 0.04)) / rate; s = std::sin(phase) * std::exp(-t / 0.22) + (r() * 2 - 1) * std::exp(-t / 0.01) * 0.25; }
     d[i] = float(s);
   }
   return detail::normalize(std::move(d));
@@ -311,7 +338,7 @@ class Synth {
   Synth(const Patch* patches, int patchCount, const DrumPiece* kit, int kitCount, float kitReverb, double rate = 48000)
       : patches_(patches), patchCount_(patchCount), kit_(kit), kitCount_(kitCount), kitReverb_(kitReverb) { setSampleRate(rate); }
 
-  void setSampleRate(double rate) { rate_ = rate; character_.prepare(rate); reverb_.prepare(rate); attacks_.clear(); allSoundOff(); }
+  void setSampleRate(double rate) { rate_ = rate; noise_ = renderNoise(rate); character_.prepare(rate); reverb_.prepare(rate); attacks_.clear(); allSoundOff(); }
   /** A timbre index, or patchCount() for the drum kit. */
   void setProgram(int program) { program_ = std::clamp(program, 0, patchCount_); }
   int program() const { return program_; }
@@ -355,7 +382,7 @@ class Synth {
   }
 
  private:
-  struct PartialState { double phase = 0, vibratoPhase = 0, tremoloPhase = 0, releaseLevel = 0, attackPos = 0, scale = 1; Biquad filter; const std::vector<float>* attack = nullptr; };
+  struct PartialState { size_t noisePos = 0; double phase = 0, vibratoPhase = 0, tremoloPhase = 0, releaseLevel = 0, attackPos = 0, scale = 1; Biquad filter; const std::vector<float>* attack = nullptr; };
   struct Voice {
     bool active = false, held = false, sustained = false; int key = 0; uint64_t age = 0;
     Patch patch{}; double f0 = 0, level = 0, gainL = 1, gainR = 1, send = 0;
@@ -429,12 +456,17 @@ class Synth {
         s.attackPos += bend;
       } else {
         double f = v.f0 * p.ratio * std::pow(2.0, (p.coarse * 100 + p.fine) / 1200);
+        if (p.wave == Wave::Noise) {
+          // No pitch: the looped noise plays at the sample rate, coloured by the filter (which follows the note).
+          x = noise_[s.noisePos]; if (++s.noisePos >= noise_.size()) s.noisePos = 0;
+        } else {
         if (p.vibratoRate > 0 && p.vibratoDepth > 0) {
           const double ramp = std::clamp((t - p.vibratoDelay) / 0.4, 0.0, 1.0);
           f += std::sin(2 * kPi * s.vibratoPhase) * f * (std::pow(2.0, p.vibratoDepth / 12) - 1) * ramp; s.vibratoPhase += p.vibratoRate / rate_;
         }
         const double dt = std::min(0.5, f * bend / rate_);
         x = oscillator(p.wave, s.phase, dt, p.duty) * s.scale; s.phase += dt; if (s.phase >= 1) s.phase -= 1;
+        }
         if (p.hasFilter) { if ((v.time & 15) == 0 && p.filterPoints > 1) updateFilter(v, i, t); x = s.filter.process(x); }
         double amp;
         if (v.releasedAt < 0) amp = ampHeld(p, t);
@@ -463,7 +495,7 @@ class Synth {
   const Patch* patches_; int patchCount_; const DrumPiece* kit_; int kitCount_; float kitReverb_;
   double rate_ = 48000, bendCents_ = 0; int program_ = 0; bool sustain_ = false; uint64_t clock_ = 0;
   std::array<Voice, kMaxVoices> voices_{};
-  std::map<int, std::vector<float>> attacks_; std::map<int, double> pulseScales_;
+  std::map<int, std::vector<float>> attacks_; std::vector<float> noise_; std::map<int, double> pulseScales_;
   Character character_; Reverb reverb_;
 };
 

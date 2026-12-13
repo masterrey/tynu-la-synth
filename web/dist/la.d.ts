@@ -3,13 +3,14 @@
  * no ROM and no recorded audio. A patch has up to four partials, heard in two pairs; each pair is summed ("mix") or
  * ring-modulated ("ring"). Each partial is either an oscillator with its own filter, amplitude envelope, vibrato and
  * tremolo, or a short generated attack ("attack": a hammer, breath, pluck…). Attacks are computed by the code below,
- * the same on every host, in place of the PCM attacks an LA machine reads from its ROM.
+ * the same on every host, in place of the PCM attacks an LA machine reads from its ROM. A "noise" partial is white
+ * noise (laNoise) through the same filter and envelope: wind, sea, rain, breath and other effects.
  *
  * Times are seconds. Envelopes are points [seconds, value] from the note start, joined by straight lines; the last
  * value holds until the note ends, then the partial fades over its release. Unlike the other waves, an LA note
  * rings past its end for that release, as on the original machines.
  */
-export type LaWave = "square" | "pulse" | "triangle" | "sawtooth" | "sine" | "attack";
+export type LaWave = "square" | "pulse" | "triangle" | "sawtooth" | "sine" | "noise" | "attack";
 export declare const LA_WAVES: readonly LaWave[];
 /** Generated attacks; "drum" plays the LA drum kit piece nearest the note (LA_DRUM_NOTES). */
 export type LaAttack = "hammer" | "breath" | "mallet" | "pop" | "click" | "timp" | "hit" | "pluck" | "drum";
@@ -132,7 +133,7 @@ export declare const LA_LIMITS: {
         readonly max: 8;
     };
 };
-/** Notes of the LA drum kit (attack "drum"), in the usual drum-map layout. */
+/** Notes of the LA drum kit (attack "drum"): the whole General MIDI drum map, 35 to 81. */
 export declare const LA_DRUM_NOTES: readonly number[];
 /**
  * The machine's output stage, put after every song that plays LA voices: two gentle lowpasses (the old DAC filter)
@@ -152,6 +153,8 @@ export declare function laEnvelopeAt(points: readonly LaPoint[], time: number): 
 export declare const laSources: (patch: LaPatch) => number;
 /** The longest release of the patch's partials: how long a note rings past its end. */
 export declare const laRelease: (patch: LaPatch) => number;
+/** White noise for "noise" partials: two seconds at `rate`, looped; the same on every host (seeded). */
+export declare function laNoise(rate: number): Float32Array;
 /** The drum kit piece a note plays: its own, or the nearest one. */
 export declare const laDrumNote: (midi: number) => number;
 /**
@@ -159,7 +162,7 @@ export declare const laDrumNote: (midi: number) => number;
  * normalized to a 0.9 peak. Pure and deterministic: hosts cache it by kind, note and rate.
  */
 export declare function renderLaAttack(kind: LaAttack, midi: number, rate: number): Float32Array;
-/** One piece of the LA drum kit (a note of LA_DRUM_NOTES), generated: kick, rim, snare, clap, hi-hats, toms, cymbals, tambourine, cowbell, congas. */
+/** One piece of the LA drum kit (a note of LA_DRUM_NOTES), generated: kicks, rim, snares, clap, hi-hats, toms, cymbals, and the Latin and orchestral percussion of the drum map. */
 export declare function renderLaDrum(note: number, rate: number): Float32Array;
 /** The output stage's transfer curve (LA_CHARACTER): soft saturation stepped to `bits`. */
 export declare function laCharacterCurve(bits?: number, size?: number): Float32Array;

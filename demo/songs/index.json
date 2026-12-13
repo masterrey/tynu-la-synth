@@ -8,6 +8,15 @@
   "seconds": 52
  },
  {
+  "path": "demo/songs/castle-gate-mt32.mid",
+  "title": "Castle Gate",
+  "by": "Tynu",
+  "kind": "original · MT-32",
+  "mt32": true,
+  "note": "Written for an MT-32: trumpets, horns, strings, harp, tuba and timpani. Auto mode reads its programs as MT-32 tones.",
+  "seconds": 66
+ },
+ {
   "path": "demo/songs/lantern-town.mid",
   "title": "Lantern Town",
   "by": "Tynu",

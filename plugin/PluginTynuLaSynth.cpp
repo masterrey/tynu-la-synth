@@ -2,16 +2,17 @@
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 //
 // Tynu LA Synth: the MTynu64 timbres as a VST3 / CLAP / LV2 instrument (DPF). One program per timbre plus the drum
-// kit; MIDI channel 10 always plays the kit, so a General MIDI song works as it is.
+// kit; MIDI channel 10 always plays the kit, so a General MIDI song works as it is. MIDI program changes pick a plugin
+// program by number, a General MIDI program or an MT-32 preset tone (parameter "MIDI programs").
 #include "DistrhoPlugin.hpp"
-#include "../core/patches.hpp"
+#include "TynuPrograms.hpp"
 
 START_NAMESPACE_DISTRHO
 
 class TynuLaSynth : public Plugin {
  public:
-  enum Param : uint32_t { kProgram, kVolume, kReverb, kReverbTime, kCharacter, kBendRange, kParamCount };
-  static constexpr uint32_t kProgramCount = mtynu64::kPatchCount + 1;
+  enum Param : uint32_t { kProgram, kVolume, kReverb, kReverbTime, kCharacter, kBendRange, kProgramMap, kParamCount };
+  static constexpr uint32_t kProgramCount = tynu::kPrograms;
 
   TynuLaSynth() : Plugin(kParamCount, kProgramCount, 0), synth_(mtynu64::makeSynth(getSampleRate())), drums_(mtynu64::makeSynth(getSampleRate())) {
     drums_.setProgram(mtynu64::kDrumProgram); apply();
@@ -23,7 +24,7 @@ class TynuLaSynth : public Plugin {
   const char* getMaker() const override { return "Tynu"; }
   const char* getHomePage() const override { return "https://tynuengine.com"; }
   const char* getLicense() const override { return "Apache-2.0"; }
-  uint32_t getVersion() const override { return d_version(1, 0, 0); }
+  uint32_t getVersion() const override { return d_version(1, 2, 0); }
   int64_t getUniqueId() const override { return d_cconst('T', 'y', 'L', 'A'); }
 
   void initParameter(uint32_t index, Parameter& parameter) override {
@@ -42,6 +43,14 @@ class TynuLaSynth : public Plugin {
       case kReverbTime: parameter.name = "Reverb time"; parameter.symbol = "reverb_time"; parameter.unit = "s"; parameter.ranges.def = 2; parameter.ranges.min = 0.3f; parameter.ranges.max = 6; break;
       case kCharacter: parameter.name = "LA output stage"; parameter.symbol = "character"; parameter.hints |= kParameterIsBoolean; parameter.ranges.def = 1; parameter.ranges.min = 0; parameter.ranges.max = 1; break;
       case kBendRange: parameter.name = "Bend range"; parameter.symbol = "bend_range"; parameter.unit = "st"; parameter.hints |= kParameterIsInteger; parameter.ranges.def = 2; parameter.ranges.min = 0; parameter.ranges.max = 24; break;
+      case kProgramMap: {
+        parameter.name = "MIDI programs"; parameter.symbol = "midi_programs"; parameter.hints |= kParameterIsInteger;
+        parameter.ranges.def = 0; parameter.ranges.min = 0; parameter.ranges.max = 2;
+        auto* values = new ParameterEnumerationValue[3];
+        values[0].label = "Plugin program number"; values[0].value = 0; values[1].label = "General MIDI"; values[1].value = 1; values[2].label = "MT-32 preset tones"; values[2].value = 2;
+        parameter.enumValues.count = 3; parameter.enumValues.restrictedMode = true; parameter.enumValues.values = values;
+        break;
+      }
     }
   }
   float getParameterValue(uint32_t index) const override { return index < kParamCount ? values_[index] : 0.f; }
@@ -64,7 +73,7 @@ class TynuLaSynth : public Plugin {
         case 0x90: target.noteOn(data[1], data[2]); break;
         case 0x80: target.noteOff(data[1]); break;
         case 0xE0: target.setPitchBend((double((data[2] << 7) | data[1]) - 8192) / 8192); break;
-        case 0xC0: if (channel != 9 && data[1] < kProgramCount) { values_[kProgram] = data[1]; apply(); } break;
+        case 0xC0: if (channel != 9) { const int program = tynu::programForMidi(int(values_[kProgramMap] + 0.5f), data[1]); if (program >= 0) { values_[kProgram] = float(program); apply(); } } break;
         case 0xB0:
           if (data[1] == 64) target.setSustain(data[2] >= 64);
           else if (data[1] == 120) target.allSoundOff();
@@ -75,9 +84,9 @@ class TynuLaSynth : public Plugin {
   }
 
  private:
-  static const char* programName(uint32_t index) { return index < uint32_t(mtynu64::kPatchCount) ? mtynu64::patches()[index].name : "LA drum kit"; }
+  static const char* programName(uint32_t index) { const int timbre = tynu::timbreOf(int(index)); return timbre < mtynu64::kPatchCount ? mtynu64::patches()[timbre].name : "LA drum kit"; }
   void apply() {
-    synth_.setProgram(int(values_[kProgram] + 0.5f));
+    synth_.setProgram(tynu::timbreOf(int(values_[kProgram] + 0.5f)));
     const float volume = std::pow(10.f, values_[kVolume] / 20.f);
     for (mtynu64::Synth* s : {&synth_, &drums_}) {
       s->volume = volume; s->reverbAmount = values_[kReverb] / 100.f; s->setReverbSeconds(values_[kReverbTime]);
@@ -94,7 +103,7 @@ class TynuLaSynth : public Plugin {
   }
 
   mtynu64::Synth synth_, drums_;
-  float values_[kParamCount] = {0, -6, 100, 2, 1, 2};
+  float values_[kParamCount] = {0, -6, 100, 2, 1, 2, 0};
 
   DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TynuLaSynth)
 };

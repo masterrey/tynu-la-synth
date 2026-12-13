@@ -2,9 +2,10 @@
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 //
 // Renders a Standard MIDI File with MTynu64 into a 16-bit stereo WAV:
-//   render-midi song.mid song.wav [--rate 48000] [--program N] [--gain 0.7]
+//   render-midi song.mid song.wav [--rate 48000] [--program N] [--gain 0.7] [--mt32 | --gm]
 // Each channel plays the MTynu64 timbre nearest its General MIDI program (or --program for every melodic channel);
-// channel 10 plays the drum kit.
+// channel 10 plays the drum kit. MT-32 mode reads program changes as the MT-32's 128 preset tones: --mt32 forces it,
+// --gm turns it off, and by default it is on when the file sends MT-32 SysEx (Roland, model 16h).
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -20,28 +21,20 @@ struct Event { uint64_t tick; int order; uint8_t status, a, b; uint32_t tempo; }
 uint32_t readVar(const std::vector<uint8_t>& d, size_t& at) { uint32_t v = 0; for (int i = 0; i < 4 && at < d.size(); i++) { const uint8_t c = d[at++]; v = (v << 7) | (c & 0x7F); if (!(c & 0x80)) break; } return v; }
 uint32_t be(const std::vector<uint8_t>& d, size_t at, int bytes) { uint32_t v = 0; for (int i = 0; i < bytes; i++) v = (v << 8) | d[at + i]; return v; }
 
-/** MTynu64 timbre (by id) for each family of 8 General MIDI programs. */
-int timbreFor(int program) {
-  static const char* byFamily[16] = {"mt-piano", "mt-vibes", "mt-organ", "mt-guitar", "mt-bass", "mt-strings", "mt-strings", "mt-brass",
-                                     "mt-sax", "mt-flute", "mt-lead", "mt-warmpad", "mt-fantasia", "mt-kalimba", "mt-timpani", "mt-orchhit"};
-  // Same table as gmTimbre() in web/src/midi.ts.
-  static const std::pair<int, const char*> exact[] = {{6, "mt-harpsi"}, {7, "mt-clav"}, {8, "mt-bell"}, {9, "mt-bell"}, {10, "mt-bell"}, {11, "mt-vibes"}, {12, "mt-vibes"}, {13, "mt-kalimba"},
-                                                       {14, "mt-bell"}, {20, "mt-calliope"}, {35, "mt-fretless"}, {36, "mt-slap"}, {37, "mt-slap"}, {45, "mt-pizz"}, {46, "mt-harp"},
-                                                       {47, "mt-timpani"}, {52, "mt-choir"}, {53, "mt-choir"}, {54, "mt-choir"}, {55, "mt-orchhit"}, {56, "mt-trumpet"}, {78, "mt-calliope"},
-                                                       {98, "mt-glass"}, {108, "mt-kalimba"}, {112, "mt-bell"}, {114, "mt-steel"}};
-  const char* id = byFamily[(program / 8) & 15];
-  for (const auto& [p, name] : exact) if (p == program) id = name;
-  const mtynu64::Patch* list = mtynu64::patches();
-  for (int i = 0; i < mtynu64::kPatchCount; i++) if (std::strcmp(list[i].id, id) == 0) return i;
-  return 0;
-}
+/** The timbre a program change plays: General MIDI, or the MT-32's own numbering (--mt32). */
+bool mt32 = false;
+int timbreFor(int program) { return (mt32 ? mtynu64::kMt32Program : mtynu64::kGmProgram)[program & 127]; }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc < 3) { std::cerr << "usage: render-midi in.mid out.wav [--rate 48000] [--program N] [--gain 0.7]\n"; return 2; }
-  double rate = 48000, gain = 0.7; int forced = -1;
-  for (int i = 3; i + 1 < argc; i += 2) { if (!std::strcmp(argv[i], "--rate")) rate = std::atof(argv[i + 1]); else if (!std::strcmp(argv[i], "--program")) forced = std::atoi(argv[i + 1]); else if (!std::strcmp(argv[i], "--gain")) gain = std::atof(argv[i + 1]); }
+  if (argc < 3) { std::cerr << "usage: render-midi in.mid out.wav [--rate 48000] [--program N] [--gain 0.7] [--mt32 | --gm]\n"; return 2; }
+  double rate = 48000, gain = 0.7; int forced = -1, mode = 0;  // mode: 0 auto, 1 MT-32, -1 General MIDI
+  for (int i = 3; i < argc; i++) {
+    if (!std::strcmp(argv[i], "--mt32")) mode = 1; else if (!std::strcmp(argv[i], "--gm")) mode = -1;
+    else if (i + 1 < argc) { if (!std::strcmp(argv[i], "--rate")) rate = std::atof(argv[i + 1]); else if (!std::strcmp(argv[i], "--program")) forced = std::atoi(argv[i + 1]); else if (!std::strcmp(argv[i], "--gain")) gain = std::atof(argv[i + 1]); i++; }
+  }
+  bool mt32SysEx = false;
   std::ifstream in(argv[1], std::ios::binary); std::vector<uint8_t> d((std::istreambuf_iterator<char>(in)), {});
   if (d.size() < 14 || std::memcmp(d.data(), "MThd", 4) != 0) { std::cerr << "not a MIDI file\n"; return 1; }
   const int tracks = int(be(d, 10, 2)), division = int(be(d, 12, 2));
@@ -54,7 +47,7 @@ int main(int argc, char** argv) {
       uint8_t status = d[p];
       if (status & 0x80) p++; else status = running;
       if (status == 0xFF) { const uint8_t type = d[p++]; const uint32_t len = readVar(d, p); if (type == 0x51 && len == 3) events.push_back({tick, order++, 0xFF, 0, 0, be(d, p, 3)}); p += len; continue; }
-      if (status == 0xF0 || status == 0xF7) { const uint32_t len = readVar(d, p); p += len; continue; }
+      if (status == 0xF0 || status == 0xF7) { const uint32_t len = readVar(d, p); if (status == 0xF0 && len >= 3 && p + 2 < end && d[p] == 0x41 && d[p + 2] == 0x16) mt32SysEx = true; p += len; continue; }
       running = status; const int kind = status & 0xF0; const uint8_t a = d[p++]; const uint8_t b = (kind == 0xC0 || kind == 0xD0) ? 0 : d[p++];
       events.push_back({tick, order++, status, a, b, 0});
     }
@@ -62,6 +55,8 @@ int main(int argc, char** argv) {
   }
   std::stable_sort(events.begin(), events.end(), [](const Event& x, const Event& y) { return x.tick != y.tick ? x.tick < y.tick : x.order < y.order; });
 
+  mt32 = mode > 0 || (mode == 0 && mt32SysEx);
+  if (mt32) std::cout << "MT-32 mode" << (mode > 0 ? "" : " (the file sends MT-32 SysEx)") << ": program changes are MT-32 preset tones\n";
   std::vector<mtynu64::Synth> synths; synths.reserve(16);
   for (int channel = 0; channel < 16; channel++) { synths.push_back(mtynu64::makeSynth(rate)); synths.back().setProgram(channel == 9 ? mtynu64::kDrumProgram : forced >= 0 ? forced : timbreFor(0)); }
   std::vector<int16_t> pcm; float peak = 0; std::vector<float> l(256), r(256), mixL(256), mixR(256);
