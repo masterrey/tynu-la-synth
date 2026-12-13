@@ -64,6 +64,8 @@ build\render-midi.exe song.mid song.wav [--gain 0.7] [--program N]
 
 ### As a VST3 / CLAP instrument
 
+![The plugin window: display, the 28 programs by family, knobs, the LA output stage switch and a keyboard](docs/plugin.png)
+
 **Download** the Windows build (VST3 and CLAP, 64-bit) from [Releases](https://github.com/masterrey/tynu-la-synth/releases), or build it with Visual Studio 2022 or later:
 
 ```
@@ -76,6 +78,13 @@ Copy `build\vst3\Tynu LA Synth.vst3` to `C:\Program Files\Common Files\VST3`, or
 
 **Programs:** the 27 timbres plus the drum kit. MIDI channel 10 always plays the kit, so a General MIDI file plays as written.
 
+**The window:**
+- The display shows the program and what you are changing; hovering a button previews its name.
+- Click a timbre button, or use the mouse wheel over the grid, to change the program. The colours are the families.
+- Drag a knob up or down (Shift for fine steps), use the wheel, or Ctrl+click it to reset.
+- Click the keyboard to play; lower on a key is louder.
+- It follows the screen's scale factor (tested at 100% and 140%).
+
 **Parameters:**
 - Timbre
 - Volume
@@ -87,6 +96,9 @@ Copy `build\vst3\Tynu LA Synth.vst3` to `C:\Program Files\Common Files\VST3`, or
 The build script also checks both plugins:
 - `tests/vst3-factory.cpp` loads the VST3 and lists its class.
 - `tests/clap-host.cpp` is a minimal CLAP host that plays several programs and fails on silence, clipping or bad values.
+- `tests/clap-gui.cpp` opens the window the way a host does, clicks a timbre, drags a knob and flips the switch, and fails if the parameters do not follow. It also saves a screenshot.
+
+The window uses DPF's DGL with NanoVG on OpenGL. The Windows SDK has no `GL/glext.h`, so [`plugin/gl/GL/glext.h`](plugin/gl/GL/glext.h) declares the few OpenGL 2-3 names DGL needs.
 
 DPF also builds LV2 and supports macOS and Linux. So far only the Windows build is set up and tested; a CMake build for the other systems is a welcome contribution.
 

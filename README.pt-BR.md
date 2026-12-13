@@ -5,7 +5,7 @@
 O mesmo motor roda em três lugares, com o mesmo som:
 - **Web:** [`web/`](web/), em TypeScript e Web Audio. Veja a [demonstração ao vivo](https://masterrey.github.io/tynu-la-synth/).
 - **C++:** [`core/`](core/), um só header em C++17, sem dependências.
-- **Plugin VST3 e CLAP:** [`plugin/`](plugin/), feito com [DPF](https://github.com/DISTRHO/DPF), para qualquer DAW.
+- **Plugin VST3 e CLAP:** [`plugin/`](plugin/), feito com [DPF](https://github.com/DISTRHO/DPF), para qualquer DAW. Tem janela própria: visor, os 28 programas por família, knobs, a chave do estágio de saída LA e um teclado clicável ([imagem](docs/plugin.png)).
 
 São 27 timbres e uma bateria de 15 peças. O MTynu64 é a família de som "LA" da engine de jogos [Tynu](https://tynuengine.com).
 

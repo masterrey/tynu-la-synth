@@ -3,7 +3,7 @@ rem SPDX-License-Identifier: Apache-2.0
 rem Builds on Windows with Visual Studio (MSVC), no CMake needed:
 rem   build\render-midi.exe, build\dump-attacks.exe, build\dump-voices.exe
 rem   build\vst3\Tynu LA Synth.vst3 and build\clap\Tynu LA Synth.clap (needs external\DPF: git submodule update --init --recursive),
-rem   then checks both plugins
+rem   then checks both plugins (sound, and the window: it opens on screen for about a second)
 setlocal
 cd /d "%~dp0.."
 for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do set VS=%%i
@@ -15,19 +15,28 @@ set CXX=cl /nologo /std:c++17 /O2 /EHsc /W4 /DNDEBUG /Fo:build\
 %CXX% /Fe:build\dump-attacks.exe tests\dump-attacks.cpp || exit /b 1
 %CXX% /Fe:build\dump-voices.exe tests\dump-voices.cpp || exit /b 1
 if not exist external\DPF\distrho\DistrhoPluginMain.cpp ( echo external\DPF is missing: run "git submodule update --init" to build the plugins. & exit /b 0 )
-set PLUGIN=cl /nologo /std:c++17 /O2 /EHsc /MT /DNDEBUG /LD /Iplugin /Iexternal\DPF\distrho /Iexternal\DPF\dgl
+rem The window uses DGL (DPF's widgets) with NanoVG on OpenGL: compiled once, linked into both formats.
+set DGLFLAGS=/Iplugin\gl /DNOMINMAX /D_SILENCE_CXX17_C_HEADER_DEPRECATION_WARNING /DDGL_OPENGL /DHAVE_OPENGL /DHAVE_DGL /DDONT_SET_USING_DGL_NAMESPACE /Iexternal\DPF\dgl /Iexternal\DPF\dgl\src /Iexternal\DPF\dgl\src\pugl-upstream\include
+set COMMON=cl /nologo /std:c++17 /O2 /EHsc /MT /DNDEBUG /MP /Iplugin /Iexternal\DPF\distrho %DGLFLAGS%
+if not exist build\obj-dgl mkdir build\obj-dgl
+set D=external\DPF\dgl\src
+%COMMON% /c /Fo:build\obj-dgl\ %D%\Application.cpp %D%\ApplicationPrivateData.cpp %D%\Color.cpp %D%\EventHandlers.cpp %D%\Geometry.cpp %D%\ImageBase.cpp %D%\ImageBaseWidgets.cpp %D%\Layout.cpp %D%\Resources.cpp %D%\SubWidget.cpp %D%\SubWidgetPrivateData.cpp %D%\TopLevelWidget.cpp %D%\TopLevelWidgetPrivateData.cpp %D%\Widget.cpp %D%\WidgetPrivateData.cpp %D%\Window.cpp %D%\WindowPrivateData.cpp %D%\OpenGL.cpp %D%\OpenGL2.cpp %D%\NanoVG.cpp %D%\pugl.cpp || exit /b 1
+set LIBS=build\obj-dgl\*.obj user32.lib shell32.lib ole32.lib gdi32.lib opengl32.lib comdlg32.lib dwmapi.lib uuid.lib
+set PLUGIN=%COMMON% /LD
+set SOURCES=external\DPF\distrho\DistrhoPluginMain.cpp external\DPF\distrho\DistrhoUIMain.cpp plugin\PluginTynuLaSynth.cpp plugin\UITynuLaSynth.cpp
 set VST3=build\vst3\Tynu LA Synth.vst3\Contents\x86_64-win
 if not exist "%VST3%" mkdir "%VST3%"
 if not exist build\obj-vst3 mkdir build\obj-vst3
-set TARGET=vst3
-%PLUGIN% /DDISTRHO_PLUGIN_TARGET_VST3 /Fo:build\obj-vst3\ /Fe:"%VST3%\Tynu LA Synth.vst3" external\DPF\distrho\DistrhoPluginMain.cpp plugin\PluginTynuLaSynth.cpp /link user32.lib shell32.lib ole32.lib /IMPLIB:build\obj-%TARGET%\plugin.lib || exit /b 1
+%PLUGIN% /DDISTRHO_PLUGIN_TARGET_VST3 /Fo:build\obj-vst3\ /Fe:"%VST3%\Tynu LA Synth.vst3" %SOURCES% /link %LIBS% /IMPLIB:build\obj-vst3\plugin.lib || exit /b 1
 if not exist build\clap mkdir build\clap
 if not exist build\obj-clap mkdir build\obj-clap
-set TARGET=clap
-%PLUGIN% /DDISTRHO_PLUGIN_TARGET_CLAP /Fo:build\obj-clap\ /Fe:"build\clap\Tynu LA Synth.clap" external\DPF\distrho\DistrhoPluginMain.cpp plugin\PluginTynuLaSynth.cpp /link user32.lib shell32.lib ole32.lib /IMPLIB:build\obj-%TARGET%\plugin.lib || exit /b 1
+%PLUGIN% /DDISTRHO_PLUGIN_TARGET_CLAP /Fo:build\obj-clap\ /Fe:"build\clap\Tynu LA Synth.clap" %SOURCES% /link %LIBS% /IMPLIB:build\obj-clap\plugin.lib || exit /b 1
 echo Built: build\vst3\Tynu LA Synth.vst3 and build\clap\Tynu LA Synth.clap
 rem Checks: the VST3 factory lists the instrument; a minimal CLAP host plays several programs.
 %CXX% /Fe:build\vst3-factory.exe tests\vst3-factory.cpp || exit /b 1
 %CXX% /Fe:build\clap-host.exe tests\clap-host.cpp || exit /b 1
 build\vst3-factory.exe || exit /b 1
 build\clap-host.exe "build\clap\Tynu LA Synth.clap" build\clap-check.wav || exit /b 1
+rem The window check opens the plugin window for about a second and clicks it (timbre, knob, switch).
+%CXX% /Fe:build\clap-gui.exe tests\clap-gui.cpp user32.lib gdi32.lib || exit /b 1
+build\clap-gui.exe "build\clap\Tynu LA Synth.clap" build\plugin-window.bmp || exit /b 1

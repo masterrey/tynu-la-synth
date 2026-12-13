@@ -9,7 +9,9 @@
 #define DISTRHO_PLUGIN_BRAND_ID Tynu
 #define DISTRHO_PLUGIN_UNIQUE_ID TyLA
 
-#define DISTRHO_PLUGIN_HAS_UI 0
+#define DISTRHO_PLUGIN_HAS_UI 1
+#define DISTRHO_UI_USE_NANOVG 1
+#define DISTRHO_UI_USER_RESIZABLE 0
 #define DISTRHO_PLUGIN_IS_SYNTH 1
 // Attacks are generated (and cached) the first time a note plays them.
 #define DISTRHO_PLUGIN_IS_RT_SAFE 0
