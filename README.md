@@ -91,7 +91,7 @@ build\render-midi.exe song.mid song.wav [--gain 0.7] [--program N] [--mt32 | --g
 
 ![The plugin window: display, the 70 programs by family, knobs, the LA output stage switch, the MIDI program switch and a keyboard](docs/plugin.png)
 
-**Download** the Windows build (VST3 and CLAP, 64-bit) from [Releases](https://github.com/masterrey/tynu-la-synth/releases), or build it with Visual Studio 2022 or later:
+**Download** the Windows build (VST3, CLAP and a standalone app, 64-bit) from [Releases](https://github.com/masterrey/tynu-la-synth/releases), or build it with Visual Studio 2022 or later:
 
 ```
 git clone --recursive https://github.com/masterrey/tynu-la-synth
@@ -100,6 +100,8 @@ scripts\build-windows.cmd
 ```
 
 Copy `build\vst3\Tynu LA Synth.vst3` to `C:\Program Files\Common Files\VST3`, or `build\clap\Tynu LA Synth.clap` to `C:\Program Files\Common Files\CLAP`.
+
+**No DAW?** `Tynu LA Synth.exe` (in the zip, or `build\standalone\`) is the same synth and window as a program: it plays through Windows' default audio output and listens to MIDI keyboards. Click the on-screen keyboard to play.
 
 **Programs:** the 69 timbres plus the drum kit. MIDI channel 10 always plays the kit, so a General MIDI file plays as written. The kit stays on program 28 (index 27), as in version 1.x, and the newer timbres come after it, so saved projects keep their sounds.
 

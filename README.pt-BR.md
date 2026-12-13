@@ -5,7 +5,7 @@
 O mesmo motor roda em três lugares, com o mesmo som:
 - **Web:** [`web/`](web/), em TypeScript e Web Audio. Veja a [demonstração ao vivo](https://masterrey.github.io/tynu-la-synth/).
 - **C++:** [`core/`](core/), um só header em C++17, sem dependências.
-- **Plugin VST3 e CLAP:** [`plugin/`](plugin/), feito com [DPF](https://github.com/DISTRHO/DPF), para qualquer DAW. Tem janela própria: visor, os 70 programas por família, knobs, a chave do estágio de saída LA, a chave de programas MIDI (número do plugin, GM ou MT-32) e um teclado clicável ([imagem](docs/plugin.png)).
+- **Plugin VST3 e CLAP:** [`plugin/`](plugin/), feito com [DPF](https://github.com/DISTRHO/DPF), para qualquer DAW. Tem janela própria: visor, os 70 programas por família, knobs, a chave do estágio de saída LA, a chave de programas MIDI (número do plugin, GM ou MT-32) e um teclado clicável ([imagem](docs/plugin.png)). Sem DAW, use o `Tynu LA Synth.exe` (no zip das [releases](https://github.com/masterrey/tynu-la-synth/releases) ou em `build\standalone\`): é o mesmo sintetizador como programa, tocando pela saída de áudio padrão do Windows e ouvindo teclados MIDI.
 
 São 69 timbres e uma bateria de 47 peças, o mapa de bateria General MIDI inteiro (notas 35 a 81). Toda família de instrumentos do General MIDI e do MT-32 tem um timbre: pianos, órgãos, sopros, metais, cordas, violões e guitarras, instrumentos étnicos (cítara, koto, banjo, gaita de foles) e efeitos (mar, vento, helicóptero, tiro, passarinho, telefone, aplausos).
 

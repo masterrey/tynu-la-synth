@@ -2,7 +2,7 @@
 rem SPDX-License-Identifier: Apache-2.0
 rem Builds on Windows with Visual Studio (MSVC), no CMake needed:
 rem   build\render-midi.exe, build\dump-attacks.exe, build\dump-voices.exe
-rem   build\vst3\Tynu LA Synth.vst3 and build\clap\Tynu LA Synth.clap (needs external\DPF: git submodule update --init --recursive),
+rem   build\vst3\Tynu LA Synth.vst3, build\clap\Tynu LA Synth.clap and build\standalone\Tynu LA Synth.exe (needs external\DPF: git submodule update --init --recursive),
 rem   then checks both plugins (sound, and the window: it opens on screen for about a second)
 setlocal
 cd /d "%~dp0.."
@@ -31,7 +31,12 @@ if not exist build\obj-vst3 mkdir build\obj-vst3
 if not exist build\clap mkdir build\clap
 if not exist build\obj-clap mkdir build\obj-clap
 %PLUGIN% /DDISTRHO_PLUGIN_TARGET_CLAP /Fo:build\obj-clap\ /Fe:"build\clap\Tynu LA Synth.clap" %SOURCES% /link %LIBS% /IMPLIB:build\obj-clap\plugin.lib || exit /b 1
-echo Built: build\vst3\Tynu LA Synth.vst3 and build\clap\Tynu LA Synth.clap
+rem Standalone app: the same plugin and window as a program, on Windows audio (WASAPI) and MIDI input (WinMM).
+rem DPF only enables RtAudio on Windows for MinGW, so MSVC gets the macros it needs here.
+if not exist build\standalone mkdir build\standalone
+if not exist build\obj-jack mkdir build\obj-jack
+%COMMON% /DDISTRHO_PLUGIN_TARGET_JACK /DHAVE_RTAUDIO /D__WINDOWS_WASAPI__ /D__WINDOWS_MM__ /DRTAUDIO_API_TYPE=WINDOWS_WASAPI /DRTMIDI_API_TYPE=WINDOWS_MM /D__PRETTY_FUNCTION__=__FUNCSIG__ /Fo:build\obj-jack\ /Fe:"build\standalone\Tynu LA Synth.exe" %SOURCES% /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup %LIBS% winmm.lib ksuser.lib mfplat.lib mfuuid.lib wmcodecdspuuid.lib || exit /b 1
+echo Built: build\vst3\Tynu LA Synth.vst3, build\clap\Tynu LA Synth.clap and build\standalone\Tynu LA Synth.exe
 rem Checks: the VST3 factory lists the instrument; a minimal CLAP host plays several programs.
 %CXX% /Fe:build\vst3-factory.exe tests\vst3-factory.cpp || exit /b 1
 %CXX% /Fe:build\clap-host.exe tests\clap-host.cpp || exit /b 1
