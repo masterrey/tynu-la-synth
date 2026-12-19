@@ -1,0 +1,7 @@
+// TVF resonance: harmonic levels of a saw at C4 (cutoff 70) for each resonance, minus the same harmonic at resonance 0.
+// Prints the peak boost (dB), the harmonic where it peaks, and the boost 1 octave below/above (numbers only).
+import { play, RATE } from "./probe.mjs";
+function harm(x, f, n) { const out = []; const a = Math.floor(0.2 * RATE), N = Math.floor(0.4 * RATE); for (let k = 1; k <= n; k++) { let r = 0, m = 0; for (let i = 0; i < N; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N), ph = 2 * Math.PI * f * k * i / RATE; r += x[a + i] * w * Math.cos(ph); m += x[a + i] * w * Math.sin(ph); } out.push(20 * Math.log10(Math.hypot(r, m) + 1e-12)); } return out; }
+const co = +(process.argv[2] ?? 70), H = 40, base = harm(play({ partials: [{ wf: 1, pw: 0, pwvs: 7, co, re: 0, et: [0, 0, 0, 0, 0], el: [100, 100, 100, 100] }] }, { hold: 0.7, tail: 0.02 }), 261.63, H);
+for (const re of [5, 10, 15, 20, 25, 30]) { const h = harm(play({ partials: [{ wf: 1, pw: 0, pwvs: 7, co, re, et: [0, 0, 0, 0, 0], el: [100, 100, 100, 100] }] }, { hold: 0.7, tail: 0.02 }), 261.63, H), d = h.map((v, i) => v - base[i]);
+  const k = d.indexOf(Math.max(...d)); console.log(`co${co} re${re}: peak +${d[k].toFixed(1)} dB at h${k + 1}; h${Math.max(1, Math.round((k + 1) / 2))} ${d[Math.max(0, Math.round((k + 1) / 2) - 1)].toFixed(1)}  h${Math.min(H, (k + 1) * 2)} ${d[Math.min(H - 1, (k + 1) * 2 - 1)].toFixed(1)}  all ${d.slice(0, 24).map(v => v.toFixed(0)).join(" ")}`); }

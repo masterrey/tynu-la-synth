@@ -1,15 +1,16 @@
 {
   "name": "tynu-la-synth",
-  "version": "1.2.0",
-  "description": "MTynu64: an open LA-style synthesizer (Web Audio, C++, VST3/CLAP). No ROM, no samples. Powered by Tynu.",
+  "version": "2.0.0",
+  "description": "MTynu64 II: an open LA-style synthesizer (Web Audio, C++, VST3/CLAP). No Roland ROM. Powered by Tynu.",
   "license": "Apache-2.0",
   "type": "module",
-  "main": "web/dist/synth.js",
-  "types": "web/dist/synth.d.ts",
+  "main": "web/dist/mtynu64.js",
+  "types": "web/dist/types/web/src/index.d.ts",
   "files": [
     "web/dist",
     "web/src",
-    "data",
+    "v2/src/*.ts",
+    "v2/pack",
     "LICENSE",
     "NOTICE"
   ],
@@ -29,13 +30,14 @@
     "retro"
   ],
   "scripts": {
-    "build": "tsc -p web/tsconfig.json",
-    "patches": "node tools/gen-patches.mjs",
+    "build": "tsc -p web/tsconfig.json && esbuild web/src/index.ts --bundle --format=esm --target=es2022 --minify --legal-comments=none --outfile=web/dist/mtynu64.js && esbuild web/src/worklet.ts --bundle --format=esm --target=es2022 --minify --legal-comments=none --outfile=web/dist/worklet.js",
     "demo": "node tools/make-demo.mjs",
-    "check": "node tests/check-attacks.mjs build/attacks.f32",
-    "songs": "node tools/make-songs.mjs"
+    "check": "node --experimental-strip-types tests/check-voices.ts build/voices.f32",
+    "songs": "node tools/make-songs.mjs",
+    "test": "node --experimental-strip-types --test v2/tests/*.test.ts"
   },
   "devDependencies": {
-    "typescript": "^5.6.0"
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9"
   }
 }

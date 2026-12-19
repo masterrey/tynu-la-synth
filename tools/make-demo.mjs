@@ -2,13 +2,12 @@
 // Copyright 2026 Reinaldo Ramos and Tynu contributors. Part of tynu-la-synth (MTynu64): see LICENSE and NOTICE.
 //
 // Writes the demo song, "Amber Road" (an original piece, free to use like the rest of the repository), as
-// demo/amber-road.mid (General MIDI: one program per channel, drums on channel 10) and demo/amber-road.json (the same
-// notes, with the MTynu64 timbre of each channel, for the web demo):  node tools/make-demo.mjs
+// demo/amber-road.mid (General MIDI: one program per channel, drums on channel 10):  node tools/make-demo.mjs
 import { writeFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url), bpm = 96, ppq = 480;
-// channel: [General MIDI program, MTynu64 timbre, name]
-const CHANNELS = { 0: [49, "mt-strings", "Strings"], 1: [38, "mt-bass", "Bass"], 2: [8, "mt-bell", "Bells"], 3: [61, "mt-brass", "Brass"], 4: [52, "mt-choir", "Choir"], 5: [47, "mt-timpani", "Timpani"], 6: [55, "mt-orchhit", "Hit"], 9: [0, "drums-mt", "Drums"] };
+// channel: [General MIDI program, name]
+const CHANNELS = { 0: [49, "Strings"], 1: [38, "Bass"], 2: [8, "Bells"], 3: [61, "Brass"], 4: [52, "Choir"], 5: [47, "Timpani"], 6: [55, "Hit"], 9: [0, "Drums"] };
 const notes = []; // [beat, channel, midi, beats, velocity]
 const add = (beat, channel, midi, length, velocity = 96) => notes.push([beat, channel, midi, length, velocity]);
 
@@ -52,7 +51,7 @@ const chunk = (id, body) => [...Buffer.from(id), ...[24, 16, 8, 0].map(s => (bod
 const text = (type, value) => [0xFF, type, ...vlq(Buffer.byteLength(value)), ...Buffer.from(value)];
 const tempo = [0, ...text(0x03, "Amber Road"), 0, 0xFF, 0x51, 3, ...[16, 8, 0].map(s => (Math.round(60e6 / bpm) >>> s) & 255), 0, 0xFF, 0x58, 4, 4, 2, 24, 8, 0, 0xFF, 0x2F, 0];
 const tracks = [chunk("MTrk", tempo)];
-for (const [channel, [program, , name]] of Object.entries(CHANNELS)) {
+for (const [channel, [program, name]] of Object.entries(CHANNELS)) {
   const events = [];
   for (const [at, ch, midi, length, velocity] of notes) if (ch === +channel) { events.push([Math.round(at * ppq), 1, [0x90 | ch, midi, velocity]]); events.push([Math.round((at + length) * ppq), 0, [0x80 | ch, midi, 0]]); }
   events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -62,5 +61,4 @@ for (const [channel, [program, , name]] of Object.entries(CHANNELS)) {
 }
 const header = chunk("MThd", [0, 1, 0, tracks.length, (ppq >> 8) & 255, ppq & 255]);
 writeFileSync(new URL("demo/amber-road.mid", root), Buffer.from([...header, ...tracks.flat()]));
-writeFileSync(new URL("demo/amber-road.json", root), JSON.stringify({ title: "Amber Road", bpm, channels: Object.fromEntries(Object.entries(CHANNELS).map(([c, [, timbre, name]]) => [c, { timbre, name }])), notes }));
 console.log(`demo/amber-road.mid: ${notes.length} notes, ${bar + 2} bars, ${((bar + 2) * 4 * 60 / bpm).toFixed(0)} s`);

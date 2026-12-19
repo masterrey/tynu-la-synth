@@ -1,4 +1,8 @@
 {
-  "compilerOptions": { "target": "ES2022", "module": "ES2022", "moduleResolution": "bundler", "strict": true, "noUncheckedIndexedAccess": true, "declaration": true, "outDir": "dist", "rootDir": "src", "lib": ["ES2022", "DOM"], "skipLibCheck": true },
+  "compilerOptions": {
+    "target": "ES2022", "module": "ES2022", "moduleResolution": "bundler", "strict": true,
+    "allowImportingTsExtensions": true, "declaration": true, "emitDeclarationOnly": true, "rootDir": "..", "declarationDir": "dist/types",
+    "lib": ["ES2022", "DOM"], "types": [], "skipLibCheck": true
+  },
   "include": ["src"]
 }

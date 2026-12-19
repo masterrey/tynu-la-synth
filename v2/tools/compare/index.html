@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTynu64 II · comparação A/B</title>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2d323b; --text:#e6e8eb; --dim:#9aa1ab; --a:#f0b45a; --b:#5ab4f0; --good:#4cc38a; --mid:#e3c14b; --bad:#e5604f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:18px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; }
+  header .dim { color:var(--dim); }
+  main { display:grid; grid-template-columns:minmax(420px, 1fr) minmax(380px, 520px); gap:0; height:calc(100vh - 54px); }
+  #list { overflow:auto; border-right:1px solid var(--line); }
+  .tools { position:sticky; top:0; background:var(--bg); padding:10px 14px; display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--line); z-index:1; }
+  button, select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; cursor:pointer; }
+  button:hover { border-color:#4a515c; }
+  button.on { border-color:var(--text); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:6px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:500; cursor:pointer; user-select:none; }
+  tr.row { cursor:pointer; }
+  tr.row:hover { background:#1a1d22; }
+  tr.sel { background:#232833 !important; }
+  .num { font-variant-numeric:tabular-nums; }
+  .good { color:var(--good); } .mid { color:var(--mid); } .bad { color:var(--bad); }
+  .kind { font-size:12px; color:var(--dim); }
+  .rate { font-size:12px; padding:1px 6px; border-radius:10px; }
+  .rate.igual { background:#1f3b2d; color:var(--good); } .rate.perto { background:#3b3520; color:var(--mid); } .rate.longe { background:#3d2220; color:var(--bad); }
+  #detail { padding:18px 20px; overflow:auto; }
+  #detail h2 { margin:0 0 4px; font-size:20px; }
+  .big { display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
+  .big button { font-size:16px; padding:10px 16px; }
+  #playA { border-color:var(--a); color:var(--a); } #playB { border-color:var(--b); color:var(--b); }
+  #live.on { background:#2a2f3a; }
+  .switch { display:flex; gap:6px; margin:8px 0; align-items:center; }
+  canvas { width:100%; height:180px; background:var(--panel); border-radius:8px; display:block; margin:10px 0; }
+  .legend span { margin-right:14px; }
+  .legend .a { color:var(--a); } .legend .b { color:var(--b); }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:12px 0; }
+  dt { color:var(--dim); }
+  .ratebar button { min-width:84px; }
+  .ratebar button.igual.on { border-color:var(--good); color:var(--good); }
+  .ratebar button.perto.on { border-color:var(--mid); color:var(--mid); }
+  .ratebar button.longe.on { border-color:var(--bad); color:var(--bad); }
+  kbd { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+  .help { color:var(--dim); font-size:13px; margin-top:16px; }
+  #error { padding:30px; color:var(--mid); max-width:720px; }
+  textarea { width:100%; height:120px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; font:12px monospace; }
+  .notebox { margin: 14px 0; } .notebox label { display: block; margin-bottom: 6px; } .notebox textarea { width: 100%; min-height: 70px; background: #15181d; color: inherit; border: 1px solid #2d323b; border-radius: 6px; padding: 8px; font: inherit; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MTynu64 II · comparação A/B</h1>
+  <span class="dim">A = referência local · B = MTynu64 II (spike)</span>
+  <span class="dim" id="round"></span><span class="dim" id="summary"></span>
+</header>
+<main id="main">
+  <section id="list">
+    <div class="tools">
+      <button data-filter="pending">Pendentes</button>
+      <button data-filter="changed">Mudou</button>
+      <button data-filter="all" class="on">Todos</button>
+      <button data-filter="synth">Só sintéticos</button>
+      <button data-filter="pcm">Com PCM</button>
+      <button data-filter="unrated">Sem nota</button>
+      <select id="sort">
+        <option value="order">Ordem original</option>
+        <option value="envelope">Pior envelope</option>
+        <option value="brightness">Pior brilho</option>
+        <option value="name">Nome</option>
+      </select>
+      <button data-filter="wasfar">Longe antes</button>
+      <button id="export">Exportar notas</button>
+    </div>
+    <table>
+      <thead><tr><th>Timbre</th><th>Tipo</th><th title="Diferença média do envelope com a nota presa">Envelope</th><th title="Tempo para cair 20 dB depois de soltar: referência / nosso">Release</th><th title="Centroide espectral nosso / referência, em C3 C4 C5">Brilho C3 · C4 · C5</th><th>Sua nota</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section id="detail"></section>
+</main>
+<script>
+"use strict";
+// Ratings are kept per round (one round per regeneration of the audio); the previous round is shown for reference.
+// ?set=drums reads the drum kit (local/drums/): each piece at three velocities instead of a timbre at C3 C4 C5.
+// Any other ?set=name reads local/name/ the same way (e.g. audit: the timbres the measured audit flags).
+const SET = (new URLSearchParams(location.search).get("set") ?? "").replace(/[^a-z]/g, ""), DIR = SET ? `local/${SET}/` : "local/", PFX = SET ? `mtynu64-ii-${SET}` : "mtynu64-ii";
+const storeKey = r => r <= 1 && !SET ? "mtynu64-ii-ratings" : `${PFX}-ratings-r${r}`;
+let round = 1, STORE = storeKey(1), ratings = {}, previous = {}, notes = {}, NOTES = "";
+const notesKey = r => `${PFX}-notes-r${r}`;
+/** The latest rating a timbre got, this round or before: once "igual", it is done and stays out of "Pendentes". */
+const latest = n => { if (ratings[n]) return ratings[n]; for (let r = round - 1; r >= 1; r--) { const v = JSON.parse(localStorage.getItem(storeKey(r)) || "{}")[n]; if (v) return v; } return null; };
+let data = [], filter = "all", sel = null, note = 1, ctx = null;
+const cache = new Map();
+let playing = null; // { srcA, srcB, gA, gB, live, which }
+
+const envClass = v => v <= 2 ? "good" : v <= 5 ? "mid" : "bad";
+const brClass = v => { const o = Math.abs(Math.log2(v || 1e-3)); return o <= 0.25 ? "good" : o <= 0.6 ? "mid" : "bad"; };
+const worstBr = t => Math.max(...t.brightness.map(v => Math.abs(Math.log2(v || 1e-3))));
+
+async function load() {
+  try {
+    const res = await fetch(DIR + "manifest.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const m = await res.json(); data = m.timbres; round = m.round || 1; STORE = storeKey(round);
+    ratings = JSON.parse(localStorage.getItem(STORE) || "{}"); NOTES = notesKey(round); notes = JSON.parse(localStorage.getItem(NOTES) || "{}"); previous = round > 1 ? JSON.parse(localStorage.getItem(storeKey(round - 1)) || "{}") : {};
+    document.getElementById("round").textContent = `rodada ${round}`;
+    if (SET) { const ttl = SET === "drums" ? "MTynu64 II · bateria A/B" : `MTynu64 II · ${SET} A/B`; document.querySelector("h1").textContent = ttl; document.title = ttl; if (SET === "drums") document.querySelector("thead th:nth-child(5)").textContent = "Brilho por velocidade"; }
+  } catch {
+    document.getElementById("main").innerHTML = `<div id="error"><h2>Sem dados locais</h2><p>Esta página lê <code>local/manifest.json</code> e os WAVs ao lado. Eles são gerados nesta máquina pelo comparador, que usa a régua local, e não vão para o git.</p><p>Gere com o comparador (veja <code>v2/tools/measure/README.md</code>) e sirva a pasta <code>v2/tools/compare</code> por HTTP, por exemplo <code>python -m http.server</code>.</p></div>`;
+    return;
+  }
+  data.forEach((t, i) => t.order = i);
+  // From the second round on, open on what changed since the previous one (a difference above -30 dB).
+  // Open on what is still pending (latest rating not "igual"); in a new round, only what changed among those.
+  if (round > 1) { filter = "pending"; document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("on", x.dataset.filter === "pending")); }
+  render(); select(visible()[0] ?? data[0]);
+}
+
+function visible() {
+  let xs = data.filter(t => filter === "all" || (filter === "unrated" ? !ratings[t.name] : filter === "wasfar" ? previous[t.name] === "longe" : filter === "changed" ? t.change > -30 : filter === "pending" ? latest(t.name) !== "igual" : t.kind === filter));
+  const s = document.getElementById("sort").value;
+  if (s === "envelope") xs = [...xs].sort((a, b) => b.envelope - a.envelope);
+  if (s === "brightness") xs = [...xs].sort((a, b) => worstBr(b) - worstBr(a));
+  if (s === "name") xs = [...xs].sort((a, b) => a.name.localeCompare(b.name));
+  return xs;
+}
+
+function render() {
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  for (const t of visible()) {
+    const tr = document.createElement("tr");
+    tr.className = "row" + (sel === t ? " sel" : "");
+    const r = ratings[t.name];
+    tr.innerHTML = `<td>${t.name}</td><td class="kind">${t.kind === "pcm" ? "PCM" : "sintético"}</td>
+      <td class="num ${envClass(t.envelope)}">${t.envelope.toFixed(1)} dB</td>
+      <td class="num">${t.release[0].toFixed(2)} / ${t.release[1].toFixed(2)} s</td>
+      <td class="num">${t.brightness.map(v => `<span class="${brClass(v)}">${v.toFixed(2)}</span>`).join(" · ")}</td>
+      <td>${r ? `<span class="rate ${r}">${r}</span>` : ""}${previous[t.name] ? ` <span class="kind" title="rodada anterior">antes: ${previous[t.name]}</span>` : ""}</td>`;
+    tr.onclick = () => select(t);
+    rows.appendChild(tr);
+  }
+  const c = { igual: 0, perto: 0, longe: 0 };
+  Object.values(ratings).forEach(v => c[v] !== undefined && c[v]++);
+  document.getElementById("summary").textContent = `${data.length} ${SET ? "peças" : "timbres"} · notas: ${c.igual} igual · ${c.perto} perto · ${c.longe} longe`;
+}
+
+async function buffer(url) {
+  if (!ctx) ctx = new AudioContext();
+  if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)));
+  return cache.get(url);
+}
+
+function stop() {
+  if (!playing) return;
+  for (const s of [playing.srcA, playing.srcB]) try { s && s.stop(); } catch {}
+  playing = null;
+  document.getElementById("live")?.classList.remove("on");
+}
+
+/** Plays note `note` (0-2) of A, B or both (live switch). */
+async function play(which) {
+  stop();
+  const t = sel, seg = t.hold + t.tail, [a, b] = await Promise.all([buffer(`${DIR}${t.file}-A.wav`), buffer(`${DIR}${t.file}-B.wav`)]);
+  if (ctx.state === "suspended") await ctx.resume();
+  const now = ctx.currentTime + 0.03, mk = (buf, gain) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = gain; s.connect(g).connect(ctx.destination); s.start(now, note * seg, seg); return [s, g]; };
+  if (which === "AB") { // A, then B
+    const [sa] = mk(a, 1); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(now + seg + 0.3, note * seg, seg);
+    playing = { srcA: sa, srcB: s }; return;
+  }
+  const live = which === "live";
+  const [sa, ga] = mk(a, which === "B" ? 0 : 1), [sb, gb] = mk(b, which === "B" || false ? 1 : 0);
+  if (!live && which === "A") { try { sb.stop(); } catch {} }
+  if (!live && which === "B") { try { sa.stop(); } catch {} }
+  playing = { srcA: sa, srcB: sb, gA: ga, gB: gb, live, which: which === "B" ? "B" : "A" };
+  if (live) { document.getElementById("live").classList.add("on"); showLive(); }
+  sa.onended = () => { if (playing && playing.srcA === sa) { playing = null; document.getElementById("live")?.classList.remove("on"); showLive(); } };
+}
+
+/** In live mode, switch which side is heard without restarting. */
+function swap(to) {
+  if (!playing || !playing.live) return play(to);
+  const t = ctx.currentTime;
+  playing.gA.gain.setTargetAtTime(to === "A" ? 1 : 0, t, 0.005);
+  playing.gB.gain.setTargetAtTime(to === "B" ? 1 : 0, t, 0.005);
+  playing.which = to; showLive();
+}
+function showLive() { const el = document.getElementById("hearing"); if (el) el.textContent = playing?.live ? `ouvindo: ${playing.which}` : ""; }
+
+async function select(t) {
+  stop(); sel = t; render();
+  const d = document.getElementById("detail"), r = ratings[t.name];
+  d.innerHTML = `<h2>${t.name}</h2><div class="kind">${t.kind === "pcm" ? "usa ondas PCM (no B, substitutos gerados)" : "só parciais sintéticos"}</div>
+    <div class="switch">Nota: ${t.notes.map((n, i) => `<button data-note="${i}" class="${i === note ? "on" : ""}">${n}</button>`).join("")}</div>
+    <div class="big"><button id="playA">▶ A referência</button><button id="playB">▶ B nosso</button><button id="playAB">A depois B</button><button id="live">A↔B ao vivo</button><button id="stop">■</button></div>
+    <div class="dim" id="hearing"></div>
+    <canvas id="plot" width="960" height="360"></canvas>
+    <div class="legend"><span class="a">— A referência</span><span class="b">— B nosso</span><span class="dim">envelope em dB, 20 ms por ponto; a linha marca a soltura da nota</span></div>
+    <dl><dt>Envelope com a nota presa</dt><dd class="${envClass(t.envelope)}">${t.envelope.toFixed(1)} dB de diferença média</dd>
+      <dt>Release (−20 dB)</dt><dd>${t.release[0].toFixed(2)} s na referência, ${t.release[1].toFixed(2)} s no nosso</dd>
+      <dt>Brilho (nosso / ref)</dt><dd>${t.brightness.map((v, i) => `${t.notes[i]} <span class="${brClass(v)}">${v.toFixed(2)}</span>`).join(" · ")}</dd>
+      <dt>Nível</dt><dd>${t.level >= 0 ? "+" : ""}${t.level.toFixed(1)} dB (os WAVs estão normalizados para ouvir no mesmo volume)</dd></dl>
+    <div class="ratebar">Sua nota: ${["igual", "perto", "longe"].map(k => `<button class="${k} ${r === k ? "on" : ""}" data-rate="${k}">${k}</button>`).join(" ")}</div>
+    <div class="notebox"><label for="note">O que está diferente? <span class="dim">(fica salvo nesta máquina)</span></label><textarea id="note" rows="3" placeholder="ex.: o ataque do B é mais seco; em C5 o B soa mais fino; tem um chiado no fim">${(notes[t.name] || "").replace(/</g, "&lt;")}</textarea></div>
+    <p class="help"><kbd>A</kbd> / <kbd>B</kbd> tocam um lado (no modo ao vivo, trocam na hora) · <kbd>L</kbd> ao vivo · <kbd>Espaço</kbd> A depois B · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> nota · <kbd>Q</kbd> igual · <kbd>W</kbd> perto · <kbd>E</kbd> longe · <kbd>↑</kbd><kbd>↓</kbd> timbre · <kbd>Esc</kbd> parar</p>`;
+  d.querySelectorAll("[data-note]").forEach(b => b.onclick = () => { note = +b.dataset.note; select(t); });
+  d.querySelector("#playA").onclick = () => swap("A");
+  d.querySelector("#playB").onclick = () => swap("B");
+  d.querySelector("#playAB").onclick = () => play("AB");
+  d.querySelector("#live").onclick = () => play("live");
+  d.querySelector("#stop").onclick = stop;
+  d.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => rate(b.dataset.rate));
+  d.querySelector("#note").oninput = e => { const v = e.target.value.trim(); if (v) notes[t.name] = e.target.value; else delete notes[t.name]; localStorage.setItem(NOTES, JSON.stringify(notes)); };
+  drawPlot(t);
+}
+
+function rate(k) {
+  if (!sel) return;
+  if (ratings[sel.name] === k) delete ratings[sel.name]; else ratings[sel.name] = k;
+  localStorage.setItem(STORE, JSON.stringify(ratings));
+  render();
+  document.querySelectorAll("[data-rate]").forEach(b => b.classList.toggle("on", ratings[sel.name] === b.dataset.rate));
+}
+
+async function drawPlot(t) {
+  const cv = document.getElementById("plot"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  const [a, b] = await Promise.all([buffer(`${DIR}${t.file}-A.wav`), buffer(`${DIR}${t.file}-B.wav`)]);
+  if (sel !== t) return;
+  const seg = t.hold + t.tail, win = Math.round(0.02 * a.sampleRate);
+  const curve = buf => { const x = buf.getChannelData(0), from = Math.round(note * seg * buf.sampleRate), n = Math.round(seg * buf.sampleRate), out = []; for (let i = 0; i + win <= n; i += win) { let s = 0; for (let j = 0; j < win; j++) s += (x[from + i + j] || 0) ** 2; out.push(20 * Math.log10(Math.sqrt(s / win) + 1e-6)); } return out; };
+  const ca = curve(a), cb = curve(b), top = Math.max(...ca, ...cb), floor = top - 60;
+  g.strokeStyle = "#2d323b"; g.fillStyle = "#9aa1ab"; g.font = "20px system-ui";
+  for (let db = 0; db >= -60; db -= 20) { const y = (top - (top + db) ) / 60 * (H - 30) + 10; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillText(`${db} dB`, 6, y - 4); }
+  const xRel = t.hold / seg * W; g.strokeStyle = "#555"; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(xRel, 0); g.lineTo(xRel, H); g.stroke(); g.setLineDash([]);
+  const line = (c, color) => { g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); c.forEach((v, i) => { const x = i / (c.length - 1) * W, y = (top - Math.max(v, floor)) / 60 * (H - 30) + 10; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+  line(ca, getComputedStyle(document.body).getPropertyValue("--a")); line(cb, getComputedStyle(document.body).getPropertyValue("--b"));
+}
+
+document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { filter = b.dataset.filter; document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("on", x === b)); render(); });
+document.getElementById("sort").onchange = render;
+document.getElementById("export").onclick = () => {
+  const txt = JSON.stringify({ exported: new Date().toISOString(), round, ratings: data.map(t => ({ name: t.name, kind: t.kind, envelope: t.envelope, brightness: t.brightness, rating: ratings[t.name] || null, before: previous[t.name] || null, note: notes[t.name] || null })) }, null, 1);
+  const d = document.getElementById("detail"); d.innerHTML = `<h2>Notas</h2><p class="dim">Copie e cole na conversa, ou baixe o arquivo.</p><textarea readonly>${txt}</textarea><p><a download="notas-mtynu64-ii.json" href="data:application/json,${encodeURIComponent(txt)}" style="color:var(--b)">Baixar notas-mtynu64-ii.json</a></p>`;
+};
+document.addEventListener("keydown", e => {
+  if (!sel || e.target.tagName === "TEXTAREA") return;
+  const k = e.key.toLowerCase(), list = visible(), i = list.indexOf(sel);
+  if (k === "a") swap("A"); else if (k === "b") swap("B"); else if (k === "l") play("live");
+  else if (k === " ") { e.preventDefault(); play("AB"); } else if (k === "escape") stop();
+  else if (["1", "2", "3"].includes(k)) { note = +k - 1; select(sel); }
+  else if (k === "q") rate("igual"); else if (k === "w") rate("perto"); else if (k === "e") rate("longe");
+  else if (k === "arrowdown" && i < list.length - 1) { e.preventDefault(); select(list[i + 1]); }
+  else if (k === "arrowup" && i > 0) { e.preventDefault(); select(list[i - 1]); }
+});
+load();
+</script>
+</body>
+</html>

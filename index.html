@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tynu LA Synth · MTynu64</title>
-<meta name="description" content="MTynu64: an open LA-style synthesizer in the spirit of the late-80s PC sound modules. No ROM, no samples. Web, C++ and VST3/CLAP.">
+<title>Tynu LA Synth · MTynu64 II</title>
+<meta name="description" content="MTynu64 II: an open LA-style synthesizer in the spirit of the late-80s PC sound modules. No Roland ROM. Web, C++ and VST3/CLAP.">
 <style>
   :root { color-scheme: dark; --bg:#14110f; --panel:#1e1a17; --line:#3a312a; --text:#f1e7da; --dim:#b3a493; --amber:#ffb23e; --amber-dim:#8a5a14; }
   * { box-sizing: border-box; }
@@ -24,6 +24,8 @@
   .group { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; }
   .group strong { display:block; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
   .group div { display:flex; flex-wrap:wrap; gap:6px; }
+  .group button { font-size:13px; padding:4px 8px; } .group button i { font-style:normal; color:var(--dim); font-size:11px; margin-right:5px; }
+  .bar select { font:inherit; color:var(--text); background:#2a241f; border:1px solid var(--line); border-radius:7px; padding:4px 6px; }
   .keys { position:relative; height:150px; margin-top:12px; user-select:none; touch-action:none; }
   .key { position:absolute; top:0; border:1px solid #000; border-radius:0 0 6px 6px; }
   .white { background:#efe6d8; height:150px; z-index:1; } .black { background:#231d18; height:92px; z-index:2; }
@@ -51,70 +53,95 @@
 </head>
 <body>
 <main>
-  <h1>Tynu LA Synth · <span>MTynu64</span></h1>
-  <p>An open synthesizer in the spirit of the late-80s LA sound modules: partials in pairs, time-variant filters, ring modulation and generated attacks. No ROM and no recorded samples: every sound is computed live. The same engine plays in the browser (Web Audio), in C++ and as a VST3/CLAP instrument.</p>
+  <h1>Tynu LA Synth · <span>MTynu64 II</span></h1>
+  <p>An open synthesizer in the spirit of the late-80s LA sound modules: timbres of four partials in pairs, time-variant filters and amplifiers, ring modulation, and short PCM attacks from the free GeneralUser GS bank. No Roland ROM, sample or factory timbre. The same engine plays here (an AudioWorklet), in C++ and as a VST3/CLAP instrument.</p>
   <div class="bar">
     <button id="midi">Connect MIDI keyboard</button>
-    <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
-    <label>Reverb <input id="reverb" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+    <label>Volume <input id="volume" type="range" min="0" max="1.5" step="0.01" value="1"></label>
+    <label>Reverb <select id="rmode"><option value="0">Room</option><option value="1">Hall</option><option value="2">Plate</option><option value="3">Tap delay</option></select></label>
+    <label>Level <input id="rlevel" type="range" min="0" max="7" step="1" value="3"></label>
+    <label><input id="retro" type="checkbox"> Retro output</label>
     <label>Octave <button id="down">−</button><span id="octave">4</span><button id="up">+</button></label>
     <span id="status"></span>
   </div>
-  <h2>Songs · General MIDI files played live by MTynu64</h2>
+  <h2>Songs · MIDI files played live by MTynu64 II</h2>
   <div class="songs" id="songs"></div>
   <div class="open">
     <button id="file" class="primary">Open a MIDI file…</button>
     <input id="picker" type="file" accept=".mid,.midi,.kar,audio/midi" hidden>
     <input id="link" type="url" placeholder="…or paste a link to a .mid file (the site must allow it)">
     <button id="fetch">Play link</button>
-    <label>Programs <select id="mode"><option value="auto">Auto: MT-32 if the file asks for it</option><option value="gm">General MIDI</option><option value="mt32">MT-32 preset tones</option></select></label>
+    <label>Programs <select id="mode"><option value="auto">Auto: MT-32 if the file asks for it</option><option value="gm">General MIDI</option><option value="mt32">MT-32 numbers</option></select></label>
   </div>
-  <p>Drop any .mid file on this page to play it. General MIDI programs go to the nearest MTynu64 timbre and channel 10 plays the drum kit (the whole drum map, notes 35 to 81). Music written for an MT-32 numbers its instruments differently: in MT-32 mode each program change picks the MTynu64 timbre nearest that MT-32 preset tone. Auto turns it on when the file sends MT-32 SysEx. Custom MT-32 tones sent by SysEx are not reproduced. Nothing is uploaded: the file is read in your browser.</p>
+  <p>Drop any .mid file on this page to play it. Channel 10 plays the drum kit (the whole General MIDI drum map, notes 35 to 81). The bank is in the MT-32's order, so music written for an MT-32 plays as written, with its reverb SysEx; General MIDI programs go to the nearest of our 128. Auto picks MT-32 numbering when the file sends MT-32 SysEx. Custom tones sent by SysEx are not reproduced. Nothing is uploaded: the file is read in your browser.</p>
   <div class="player" id="player" hidden>
     <button id="toggle">■ Stop</button><span id="now"></span><span id="time"></span>
     <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position">
     <div class="channels" id="channels"></div>
   </div>
-  <h2>Timbres</h2>
+  <h2>Programs</h2>
   <div class="groups" id="groups"></div>
   <h2>Keyboard · computer keys A W S E D F T G Y H U J K O L P</h2>
   <div class="keys" id="keys"></div>
   <footer>
     Apache-2.0 · <a href="https://github.com/masterrey/tynu-la-synth">Source, C++ core and VST3/CLAP plugin</a> · <a href="demo/songs/">Song MIDI files</a> · <a href="demo/amber-road.wav">Demo WAV</a><br>
+    Samples from <a href="https://schristiancollins.com/generaluser.php">GeneralUser GS</a> by S. Christian Collins (<a href="v2/pack/GeneralUser-GS-LICENSE.txt">license</a>).
     Powered by Tynu · <a href="https://tynuengine.com">tynuengine.com</a>. Not affiliated with Roland; MT-32 is a trademark of its owner.
   </footer>
 </main>
 <div id="drop">Drop a MIDI file to play it</div>
 <script type="module">
-import { LaSynth } from "./web/dist/synth.js";
-import { MidiPlayer, parseMidi } from "./web/dist/midi.js";
-const bank = await (await fetch("data/patches.json")).json();
-const context = new AudioContext({ latencyHint: "interactive" });
-const synth = new LaSynth(bank, context);
+import { TynuSynth, MidiPlayer, parseMidi, BANK_NAMES, FAMILIES } from "./web/dist/mtynu64.js";
 const $ = id => document.getElementById(id), status = text => $("status").textContent = text;
-const CATEGORIES = { lead: "Leads", pad: "Pads", bass: "Basses", keys: "Keys and mallets", fx: "Effects" };
-let current = bank.timbres[0].id;
+const KIT = -1, KEYS_CHANNEL = 15; // the on-screen keys play on channel 16 (the kit on 10), out of most songs' way
+let current = 0, synth, player, loading;
 
-// Timbre buttons, by category, plus the kit.
-for (const [category, title] of Object.entries(CATEGORIES)) {
-  const group = Object.assign(document.createElement("section"), { className: "group" }), list = document.createElement("div");
-  group.append(Object.assign(document.createElement("strong"), { textContent: title }), list);
-  const items = bank.timbres.filter(t => t.category === category).map(t => [t.id, t.name.replace(/^LA /, "").replace(/^./, c => c.toUpperCase())]);
-  if (category === "fx") items.push(["drums-mt", "Drum kit"]);
-  for (const [id, name] of items) { const button = Object.assign(document.createElement("button"), { textContent: name, onclick: () => pick(id, true) }); button.dataset.id = id; list.append(button); }
-  $("groups").append(group);
+// The synth (an AudioWorklet and the 0.9 MB sample pack) loads at the first click or key: browsers start audio only then.
+function ready() {
+  loading ??= (async () => {
+    status("Loading the synth…");
+    synth = await TynuSynth.create(); player = new MidiPlayer(synth);
+    synth.volume = +$("volume").value; synth.retro = $("retro").checked; synth.setReverb(+$("rmode").value, 5, +$("rlevel").value);
+    player.mode = $("mode").value; synth.gmPrograms = $("mode").value === "gm";
+    player.onNote = (channel, sound) => {
+      let item = document.querySelector(`.channel[data-channel="${channel}"]`);
+      if (!item || !item.lastChild.textContent.endsWith(sound)) { drawChannels(); item = document.querySelector(`.channel[data-channel="${channel}"]`); }
+      const light = item?.firstChild; if (!light) return; light.classList.add("hit"); setTimeout(() => light.classList.remove("hit"), 60);
+    };
+    player.onEnd = () => { $("toggle").textContent = "▶ Play"; status(""); };
+    status(""); return synth;
+  })().catch(error => { loading = undefined; status(`Could not start the synth: ${error.message}`); throw error; });
+  return loading;
 }
-function pick(id, audition) {
-  current = id; synth.select(id); synth.reverbSend = +$("reverb").value * (id === "drums-mt" ? bank.kit.reverb : bank.timbres.find(t => t.id === id).reverb) / 0.35;
-  for (const button of document.querySelectorAll("[data-id]")) button.classList.toggle("on", button.dataset.id === id);
-  if (audition) { const note = id === "drums-mt" ? 38 : 60; synth.noteOn(note, 0.8); setTimeout(() => synth.noteOff(note), 450); }
+
+// Program buttons, by family, plus the kit.
+FAMILIES.forEach((family, f) => {
+  const group = Object.assign(document.createElement("section"), { className: "group" }), list = document.createElement("div");
+  group.append(Object.assign(document.createElement("strong"), { textContent: family.name }), list);
+  const end = FAMILIES[f + 1]?.first ?? 128, items = [];
+  for (let p = family.first; p < end; p++) items.push([p, BANK_NAMES[p]]);
+  if (f === FAMILIES.length - 1) items.push([KIT, "Drum kit"]);
+  for (const [p, name] of items) {
+    const button = document.createElement("button"); button.dataset.program = p; button.onclick = () => pick(p, true);
+    if (p >= 0) button.append(Object.assign(document.createElement("i"), { textContent: p + 1 })); button.append(name); list.append(button);
+  }
+  $("groups").append(group);
+});
+async function pick(p, audition) {
+  current = p;
+  for (const button of document.querySelectorAll("[data-program]")) button.classList.toggle("on", +button.dataset.program === p);
+  if (!audition) return; await ready();
+  const ch = p === KIT ? 9 : KEYS_CHANNEL, key = p === KIT ? 38 : 60;
+  if (p !== KIT) synth.setProgram(ch, p);
+  synth.noteOn(ch, key, 100); setTimeout(() => synth.noteOff(ch, key), 450);
 }
 pick(current, false);
-$("volume").oninput = () => { synth.output.gain.value = drums.output.gain.value = +$("volume").value; player.output.gain.value = +$("volume").value * 1.33; };
-$("reverb").oninput = () => pick(current, false);
+$("volume").oninput = () => { if (synth) synth.volume = +$("volume").value; };
+$("rmode").onchange = $("rlevel").oninput = () => synth?.setReverb(+$("rmode").value, 5, +$("rlevel").value);
+$("retro").onchange = () => { if (synth) synth.retro = $("retro").checked; };
 
 // On-screen and computer keyboard.
-let octave = 4; const held = new Set(), keysDown = new Set();
+let octave = 4; const held = new Set();
 const KEYS = "awsedftgyhujkolp", BLACK = [1, 3, 6, 8, 10];
 function drawKeys() {
   const box = $("keys"); box.innerHTML = ""; const whites = []; const base = 12 * octave + 12;
@@ -125,41 +152,40 @@ function drawKeys() {
     key.className = `key ${black ? "black" : "white"}`; key.dataset.midi = base + i;
     key.style.left = `${black ? index * width - width * 0.3 : index * width}%`; key.style.width = `${black ? width * 0.6 : width}%`;
     if (i < KEYS.length) key.innerHTML = `<small>${KEYS[i].toUpperCase()}</small>`;
-    key.onpointerdown = event => { key.setPointerCapture(event.pointerId); press(base + i, 0.8); };
+    key.onpointerdown = event => { key.setPointerCapture(event.pointerId); const box = key.getBoundingClientRect(); press(base + i, 40 + 87 * Math.min(1, (event.clientY - box.top) / box.height)); };
     key.onpointerup = key.onpointercancel = () => release(base + i);
     box.append(key);
   }
 }
 const mark = (midi, on) => document.querySelector(`.key[data-midi="${midi}"]`)?.classList.toggle("down", on);
-function press(midi, velocity) { if (held.has(midi)) return; held.add(midi); synth.noteOn(midi, velocity); mark(midi, true); }
-function release(midi) { if (!held.delete(midi)) return; synth.noteOff(midi); mark(midi, false); }
+const keysChannel = () => current === KIT ? 9 : KEYS_CHANNEL;
+async function press(midi, velocity) {
+  if (held.has(midi)) return; held.add(midi); mark(midi, true); await ready();
+  if (!held.has(midi)) return; // let go while loading
+  if (current !== KIT) synth.setProgram(KEYS_CHANNEL, current); // a song's start resets every channel
+  synth.noteOn(keysChannel(), midi, velocity);
+}
+function release(midi) { if (!held.delete(midi)) return; mark(midi, false); synth?.noteOff(9, midi); synth?.noteOff(KEYS_CHANNEL, midi); }
 drawKeys();
 const setOctave = value => { octave = Math.max(1, Math.min(7, value)); $("octave").textContent = octave; drawKeys(); };
 $("down").onclick = () => setOctave(octave - 1); $("up").onclick = () => setOctave(octave + 1);
-addEventListener("keydown", event => { if (event.repeat || event.target.tagName === "INPUT") return; const i = KEYS.indexOf(event.key.toLowerCase()); if (i >= 0) { keysDown.add(event.key.toLowerCase()); press(12 * octave + 12 + i, 0.8); } if (event.key === "z") setOctave(octave - 1); if (event.key === "x") setOctave(octave + 1); });
+addEventListener("keydown", event => { if (event.repeat || event.target.tagName === "INPUT" || event.ctrlKey || event.metaKey) return; const i = KEYS.indexOf(event.key.toLowerCase()); if (i >= 0) press(12 * octave + 12 + i, 100); if (event.key === "z") setOctave(octave - 1); if (event.key === "x") setOctave(octave + 1); });
 addEventListener("keyup", event => { const i = KEYS.indexOf(event.key.toLowerCase()); if (i >= 0) release(12 * octave + 12 + i); });
 
-// Web MIDI: channel 10 plays the kit.
-const drums = new LaSynth(bank, context); drums.select("drums-mt");
+// Web MIDI: every message goes to the synth as it is (channel 10 plays the kit).
 $("midi").onclick = async () => {
   if (!navigator.requestMIDIAccess) { status("This browser has no Web MIDI."); return; }
   try {
-    const access = await navigator.requestMIDIAccess(); const down = new Set();
-    const listen = () => { for (const input of access.inputs.values()) input.onmidimessage = ({ data: [s, a, b] }) => {
-      const kind = s & 0xF0, target = (s & 15) === 9 ? drums : synth;
-      if (kind === 0x90 && b > 0) { down.add(a); target.noteOn(a, b / 127); mark(a, true); }
-      else if (kind === 0x80 || kind === 0x90) { down.delete(a); target.noteOff(a); mark(a, false); }
-      else if (kind === 0xE0) target.bend(((b << 7 | a) - 8192) / 8192 * 2);
-      else if (kind === 0xB0 && a === 64) target.sustain(b >= 64, down);
-      else if (kind === 0xC0 && (s & 15) !== 9) { const timbre = bank.timbres[a % bank.timbres.length]; pick(timbre.id, false); }
+    const access = await navigator.requestMIDIAccess({ sysex: false }); await ready();
+    const listen = () => { for (const input of access.inputs.values()) input.onmidimessage = ({ data }) => {
+      synth.midi(data); const kind = data[0] & 0xf0;
+      if (kind === 0x90 && data[2] > 0) mark(data[1], true); else if (kind === 0x80 || kind === 0x90) mark(data[1], false);
     }; status(`MIDI: ${[...access.inputs.values()].map(i => i.name).join(", ") || "no input yet"}`); };
     access.onstatechange = listen; listen(); $("midi").classList.add("on");
   } catch { status("MIDI access was not allowed."); }
 };
 
 // Songs: Standard MIDI Files, from the list, a file of your own, a link or a drop.
-const player = new MidiPlayer(bank, context); player.output.gain.value = +$("volume").value * 1.33;
-const names = Object.fromEntries([...bank.timbres.map(t => [t.id, t.name.replace(/^LA /, "").replace(/^./, c => c.toUpperCase())]), ["drums-mt", "Drum kit"]]);
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 let loaded, seeking = false;
 const list = await (await fetch("demo/songs/index.json")).json();
@@ -172,12 +198,13 @@ for (const song of list) {
 }
 async function openUrl(url, title) {
   try {
-    status("Loading…"); const response = await fetch(url); if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    await start(parseMidi(await response.arrayBuffer()), decodeURIComponent(url.split("/").pop().split("?")[0]), url, title);
+    const loadingSynth = ready(); status("Loading…"); const response = await fetch(url); if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    const bytes = await response.arrayBuffer(); await loadingSynth;
+    await start(parseMidi(bytes), decodeURIComponent(url.split("/").pop().split("?")[0]), url, title);
   } catch (error) { status(`Could not play ${url}: ${error.message}`); }
 }
 async function openFile(file) {
-  try { await start(parseMidi(await file.arrayBuffer()), file.name.replace(/\.(mid|midi|kar)$/i, "")); }
+  try { const loadingSynth = ready(); const bytes = await file.arrayBuffer(); await loadingSynth; await start(parseMidi(bytes), file.name.replace(/\.(mid|midi|kar)$/i, "")); }
   catch (error) { status(`Could not play ${file.name}: ${error.message}`); }
 }
 async function start(song, title, path, listed) {
@@ -185,38 +212,29 @@ async function start(song, title, path, listed) {
   loaded = { song, title: listed ?? (song.title || title), path };
   for (const b of document.querySelectorAll(".song")) b.classList.toggle("on", b.dataset.path === path);
   $("player").hidden = false; $("now").textContent = loaded.title; $("seek").max = song.duration;
-  $("channels").innerHTML = "";
   await player.play(song, 0); drawChannels(); $("toggle").textContent = "■ Stop";
-  status(`Playing live in your browser${player.mt32 ? " in MT-32 mode" : ""}: every note is synthesized now.`);
+  status(`Playing live in your browser${player.mt32 ? " with MT-32 numbering" : " as General MIDI"}: every note is synthesized now.`);
 }
 function drawChannels() {
   const box = $("channels"); box.innerHTML = "";
-  for (const [channel, timbre] of player.timbres()) {
-    if (!loaded.song.channels.includes(channel)) continue;
+  for (const [channel, sound] of player.sounds()) {
     const item = Object.assign(document.createElement("span"), { className: "channel" }); item.dataset.channel = channel;
-    item.innerHTML = "<i></i><span></span>"; item.lastChild.textContent = `${channel + 1} · ${names[timbre] ?? timbre}`; box.append(item);
+    item.innerHTML = "<i></i><span></span>"; item.lastChild.textContent = `${channel + 1} · ${sound}`; box.append(item);
   }
 }
-player.onNote = (channel, timbre) => {
-  let item = document.querySelector(`.channel[data-channel="${channel}"]`);
-  if (!item || !item.lastChild.textContent.endsWith(names[timbre])) { drawChannels(); item = document.querySelector(`.channel[data-channel="${channel}"]`); }
-  const light = item?.firstChild; if (!light) return; light.classList.add("hit"); setTimeout(() => light.classList.remove("hit"), 60);
-};
-player.onEnd = () => { $("toggle").textContent = "▶ Play"; status(""); };
 $("toggle").onclick = async () => {
   if (player.playing) { player.stop(); $("toggle").textContent = "▶ Play"; status(""); }
   else if (loaded) { await player.play(loaded.song, +$("seek").value >= loaded.song.duration - 0.5 ? 0 : +$("seek").value); drawChannels(); $("toggle").textContent = "■ Stop"; }
 };
 $("seek").oninput = () => { seeking = true; $("time").textContent = `${clock(+$("seek").value)} / ${clock(loaded.song.duration)}`; };
 $("seek").onchange = async () => { seeking = false; if (loaded) { await player.play(loaded.song, +$("seek").value); drawChannels(); $("toggle").textContent = "■ Stop"; } };
-setInterval(() => { if (!loaded || seeking) return; const at = player.playing ? player.position : +$("seek").value; $("seek").value = at; $("time").textContent = `${clock(at)} / ${clock(loaded.song.duration)}`; }, 200);
-// Program mode: General MIDI, MT-32 preset tones, or auto (?mode=gm|mt32 in the link). A change replays from here.
+setInterval(() => { if (!loaded || seeking || !player) return; const at = player.playing ? player.position : +$("seek").value; $("seek").value = at; $("time").textContent = `${clock(at)} / ${clock(loaded.song.duration)}`; }, 200);
+// Program mode: General MIDI, MT-32 numbers, or auto (?mode=gm|mt32 in the link). A change replays from here.
 const modeParam = new URLSearchParams(location.search).get("mode");
 if (modeParam === "gm" || modeParam === "mt32") $("mode").value = modeParam;
-player.mode = $("mode").value;
 $("mode").onchange = async () => {
-  player.mode = $("mode").value;
-  if (loaded && player.playing) { await player.play(loaded.song, player.position); drawChannels(); status(`Playing${player.mt32 ? " in MT-32 mode" : " as General MIDI"}.`); }
+  if (!player) return; player.mode = $("mode").value; synth.gmPrograms = $("mode").value === "gm";
+  if (loaded && player.playing) { await player.play(loaded.song, player.position); drawChannels(); status(`Playing${player.mt32 ? " with MT-32 numbering" : " as General MIDI"}.`); }
 };
 $("file").onclick = () => $("picker").click();
 $("picker").onchange = () => { const file = $("picker").files[0]; if (file) openFile(file); $("picker").value = ""; };

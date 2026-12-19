@@ -5,3 +5,6 @@ node_modules/
 *.ilk
 *.exp
 *.lib
+# MTynu64 II: tables measured from the local MT-32 reference (PLANO-MTYNU64-II P0). Never commit.
+v2/src/local/
+v2/tools/measure/pcm-*.json

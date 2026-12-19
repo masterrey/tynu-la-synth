@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTynu64 II · músicas A/B</title>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Song A/B: the same MIDI on the local reference (A) and on MTynu64 II (B). The WAVs are made locally by the
+     comparison harness and live in local/songs/ (gitignored); this page only plays them. -->
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2d323b; --text:#e6e8eb; --dim:#9aa1ab; --a:#f0b45a; --b:#5ab4f0; --good:#4cc38a; --mid:#e3c14b; --bad:#e5604f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:18px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; } .dim { color:var(--dim); }
+  header a { color:var(--dim); }
+  main { display:grid; grid-template-columns:minmax(320px, 420px) 1fr; height:calc(100vh - 54px); }
+  #list { overflow:auto; border-right:1px solid var(--line); }
+  .song { padding:10px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .song:hover { background:#1a1d22; } .song.sel { background:#232833; }
+  .song .t { font-weight:600; } .song .p { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rate { font-size:12px; padding:1px 6px; border-radius:10px; margin-left:6px; }
+  .rate.igual { background:#1f3b2d; color:var(--good); } .rate.perto { background:#3b3520; color:var(--mid); } .rate.longe { background:#3d2220; color:var(--bad); }
+  #detail { padding:18px 22px; overflow:auto; }
+  #detail h2 { margin:0 0 4px; font-size:20px; }
+  button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button:hover { border-color:#4a515c; }
+  .big { display:flex; gap:10px; margin:16px 0 8px; flex-wrap:wrap; align-items:center; }
+  .big button { font-size:16px; padding:10px 18px; }
+  #sideA.on { background:#3a2e1c; border-color:var(--a); color:var(--a); } #sideB.on { background:#1c2e3a; border-color:var(--b); color:var(--b); }
+  #sideA { color:var(--a); } #sideB { color:var(--b); }
+  #bar { position:relative; height:46px; background:var(--panel); border-radius:8px; margin:10px 0; cursor:pointer; overflow:hidden; }
+  #bar canvas { width:100%; height:100%; display:block; }
+  #head { position:absolute; top:0; bottom:0; width:2px; background:#fff; left:0; pointer-events:none; }
+  #time { font-variant-numeric:tabular-nums; color:var(--dim); }
+  .ratebar { display:flex; gap:8px; margin:14px 0; } .ratebar button { min-width:90px; }
+  .ratebar button.igual.on { border-color:var(--good); color:var(--good); }
+  .ratebar button.perto.on { border-color:var(--mid); color:var(--mid); }
+  .ratebar button.longe.on { border-color:var(--bad); color:var(--bad); }
+  textarea { width:100%; min-height:90px; background:#15181d; color:inherit; border:1px solid var(--line); border-radius:6px; padding:8px; font:13px system-ui, sans-serif; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:14px 0; } dt { color:var(--dim); }
+  kbd { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+  .help { color:var(--dim); font-size:13px; margin-top:18px; }
+  #error { padding:30px; color:var(--mid); max-width:720px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MTynu64 II · músicas A/B</h1>
+  <span class="dim">A = referência local · B = MTynu64 II</span>
+  <span class="dim" id="round"></span><span class="dim" id="summary"></span>
+  <a href="index.html">timbres</a>
+</header>
+<main id="main">
+  <div id="list"></div>
+  <div id="detail"></div>
+</main>
+<script>
+const ctx = new AudioContext(), cache = new Map();
+let data, songs = [], sel = null, ratings = {}, notes = {}, side = "A", src = null, gA = null, gB = null, startAt = 0, offset = 0, playing = false, bufs = null, raf = 0;
+const key = (k) => `mtynu64-ii-songs-${k}-r${data.round}`;
+const save = () => { localStorage.setItem(key("ratings"), JSON.stringify(ratings)); localStorage.setItem(key("notes"), JSON.stringify(notes)); };
+const buffer = (url) => { if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))); return cache.get(url); };
+const pos = () => playing ? Math.min(bufs[0].duration, offset + ctx.currentTime - startAt) : offset;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+async function load() {
+  try { const r = await fetch("local/songs/songs.json", { cache: "no-store" }); if (!r.ok) throw 0; data = await r.json(); }
+  catch { document.getElementById("main").innerHTML = `<div id="error">Sem músicas renderizadas em <code>local/songs/</code>. Elas são geradas localmente pela ferramenta de comparação e não vão para o Git.</div>`; return; }
+  songs = data.songs; ratings = JSON.parse(localStorage.getItem(key("ratings")) || "{}"); notes = JSON.parse(localStorage.getItem(key("notes")) || "{}");
+  document.getElementById("round").textContent = `rodada ${data.round}`; list(); pick(songs[0]);
+}
+function list() {
+  const n = (v) => Object.values(ratings).filter(x => x === v).length;
+  document.getElementById("summary").textContent = `${n("igual")} igual · ${n("perto")} perto · ${n("longe")} longe · ${songs.length - Object.keys(ratings).length} sem nota`;
+  document.getElementById("list").innerHTML = songs.map(s => `<div class="song${sel === s ? " sel" : ""}" data-id="${s.id}"><div class="t">${s.title}${ratings[s.id] ? `<span class="rate ${ratings[s.id]}">${ratings[s.id]}</span>` : ""}</div><div class="p">${s.parts.join(" · ")}</div></div>`).join("");
+  document.querySelectorAll(".song").forEach(el => el.onclick = () => pick(songs.find(s => s.id === el.dataset.id)));
+}
+async function pick(s) {
+  stop(); sel = s; offset = 0; side = "A"; list();
+  const d = document.getElementById("detail");
+  d.innerHTML = `<h2>${s.title}</h2><div class="dim">${s.mt32 ? "escrita para MT-32" : "General MIDI, lida com os timbres MT-32 mais próximos"}${s.drumsLeftOut ? " · bateria fora (o II ainda não tem kit)" : ""}</div>
+    <div class="big"><button id="play">▶ Tocar</button><button id="sideA">A · referência</button><button id="sideB">B · MTynu64 II</button><span id="time"></span></div>
+    <div id="bar"><canvas id="wave"></canvas><div id="head"></div></div>
+    <div class="dim">A e B tocam juntas; a troca é no mesmo ponto da música. Os dois lados estão no mesmo volume (B saiu ${s.levelDiff > 0 ? "+" : ""}${s.levelDiff} dB antes de igualar).</div>
+    <div class="ratebar">${["igual", "perto", "longe"].map(v => `<button class="${v}${ratings[s.id] === v ? " on" : ""}" data-v="${v}">${v}</button>`).join("")}</div>
+    <label class="dim" for="note">O que soa diferente (instrumento, trecho, segundo)</label><textarea id="note">${notes[s.id] ?? ""}</textarea>
+    <dl><dt>Instrumentos</dt><dd>${s.parts.join(", ")}</dd><dt>Duração</dt><dd>${fmt(s.seconds)}</dd></dl>
+    <div class="help"><kbd>espaço</kbd> toca/para · <kbd>A</kbd> <kbd>B</kbd> ou <kbd>tab</kbd> troca o lado · <kbd>←</kbd> <kbd>→</kbd> 5 s · clique na barra para pular</div>`;
+  d.querySelector("#play").onclick = () => playing ? stop() : play();
+  d.querySelector("#sideA").onclick = () => setSide("A"); d.querySelector("#sideB").onclick = () => setSide("B");
+  d.querySelector("#bar").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * bufs[0].duration); };
+  d.querySelectorAll(".ratebar button").forEach(b => b.onclick = () => { ratings[s.id] = ratings[s.id] === b.dataset.v ? undefined : b.dataset.v; if (!ratings[s.id]) delete ratings[s.id]; save(); pick2(); });
+  d.querySelector("#note").oninput = (e) => { const v = e.target.value; if (v.trim()) notes[s.id] = v; else delete notes[s.id]; save(); };
+  setSide("A");
+  bufs = await Promise.all([buffer(`local/songs/${s.file}-A.wav`), buffer(`local/songs/${s.file}-B.wav`)]); if (sel !== s) return; draw(); tick();
+}
+function pick2() { list(); document.querySelectorAll(".ratebar button").forEach(b => b.classList.toggle("on", ratings[sel.id] === b.dataset.v)); }
+function draw() {
+  const c = document.getElementById("wave"), w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio, g = c.getContext("2d");
+  for (const [i, col] of [[0, "#f0b45a"], [1, "#5ab4f0"]]) { const x = bufs[i].getChannelData(0), step = Math.floor(x.length / w); g.strokeStyle = col; g.globalAlpha = 0.6; g.beginPath();
+    for (let p = 0; p < w; p++) { let m = 0; for (let j = p * step; j < (p + 1) * step; j += 8) m = Math.max(m, Math.abs(x[j])); const y = i ? h / 2 + m * h / 2 : h / 2 - m * h / 2; g.moveTo(p, h / 2); g.lineTo(p, y); } g.stroke(); }
+}
+function setSide(v) { side = v; document.getElementById("sideA")?.classList.toggle("on", v === "A"); document.getElementById("sideB")?.classList.toggle("on", v === "B");
+  if (gA) { const t = ctx.currentTime; gA.gain.setTargetAtTime(v === "A" ? 1 : 0, t, 0.008); gB.gain.setTargetAtTime(v === "B" ? 1 : 0, t, 0.008); } }
+function play() {
+  if (!bufs) return; ctx.resume(); if (offset >= bufs[0].duration - 0.05) offset = 0;
+  gA = ctx.createGain(); gB = ctx.createGain(); gA.gain.value = side === "A" ? 1 : 0; gB.gain.value = side === "B" ? 1 : 0; gA.connect(ctx.destination); gB.connect(ctx.destination);
+  const a = ctx.createBufferSource(), b = ctx.createBufferSource(); a.buffer = bufs[0]; b.buffer = bufs[1]; a.connect(gA); b.connect(gB);
+  startAt = ctx.currentTime + 0.03; a.start(startAt, offset); b.start(startAt, offset); src = [a, b]; playing = true;
+  a.onended = () => { if (src && src[0] === a) { offset = pos(); playing = false; src = null; btn(); } }; btn();
+}
+function stop() { if (src) { offset = pos(); const s = src; src = null; s.forEach(x => { try { x.stop(); } catch {} }); } playing = false; gA = gB = null; btn(); }
+function seek(t) { const was = playing; stop(); offset = Math.max(0, Math.min(t, bufs[0].duration)); if (was) play(); tick(); }
+function btn() { const b = document.getElementById("play"); if (b) b.textContent = playing ? "■ Parar" : "▶ Tocar"; }
+function tick() { cancelAnimationFrame(raf); const f = () => { if (!bufs) return; const p = pos(); document.getElementById("head").style.left = `${p / bufs[0].duration * 100}%`;
+  document.getElementById("time").textContent = `${fmt(p)} / ${fmt(bufs[0].duration)}`; if (playing) raf = requestAnimationFrame(f); }; f(); if (playing) raf = requestAnimationFrame(f); }
+setInterval(() => { if (playing) tick(); }, 250);
+addEventListener("keydown", (e) => { if (e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space") { e.preventDefault(); playing ? stop() : play(); tick(); }
+  else if (e.key === "a" || e.key === "A") setSide("A"); else if (e.key === "b" || e.key === "B") setSide("B");
+  else if (e.key === "Tab") { e.preventDefault(); setSide(side === "A" ? "B" : "A"); }
+  else if (e.key === "ArrowRight") seek(pos() + 5); else if (e.key === "ArrowLeft") seek(pos() - 5); });
+load();
+</script>
+</body>
+</html>
